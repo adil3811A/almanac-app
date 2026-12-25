@@ -14,9 +14,9 @@ import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.rememberTextMeasurer
 
 /**
- * The headline between the card and the full story. The two wrap differently. Words that stay on their
- * line glide to their new place. Words that change line fade out, and only then fade in where they
- * belong, so no word is ever doubled or crosses another.
+ * The headline between the card and the full story. The two wrap differently. Words on lines that
+ * begin alike glide to their new place. The others fade out, and only then fade in where they belong,
+ * so no word is ever doubled or crosses another.
  *
  * The words are laid out once. Each frame only moves and scales them.
  */
@@ -43,7 +43,7 @@ fun FlyingHeadline(
                         measurer.measure(text, largeStyle, softWrap = false),
                         start.baselineAt(at),
                         end.baselineAt(at),
-                        staysOnLine = start.getLineForOffset(at) == end.getLineForOffset(at),
+                        glides = start.sameLineAs(end, at),
                     )
                 }
             }
@@ -60,7 +60,7 @@ fun FlyingHeadline(
                 val leaving = 1f - ramp(p, 0f, 0.3f)
                 val arriving = ramp(p, 0.4f, 0.8f)
                 for (word in words) {
-                    if (!word.staysOnLine) {
+                    if (!word.glides) {
                         if (leaving > 0f) draw(word.small, corner + word.from * (scale * growth), scale * growth, leaving)
                         if (arriving > 0f) draw(word.large, corner + word.to * scale, scale, arriving)
                         continue
@@ -79,11 +79,17 @@ private class Word(
     val large: TextLayoutResult,
     val from: Offset,
     val to: Offset,
-    val staysOnLine: Boolean,
+    val glides: Boolean,
 )
 
 private fun TextLayoutResult.baselineAt(index: Int) =
     Offset(getHorizontalPosition(index, usePrimaryDirection = true), getLineBaseline(getLineForOffset(index)))
+
+/** True when the line holding this word is the same one, with the same first word, in both. */
+private fun TextLayoutResult.sameLineAs(other: TextLayoutResult, index: Int): Boolean {
+    val line = getLineForOffset(index)
+    return line == other.getLineForOffset(index) && getLineStart(line) == other.getLineStart(line)
+}
 
 private fun DrawScope.draw(text: TextLayoutResult, baseline: Offset, scale: Float, alpha: Float) = withTransform({
     translate(baseline.x, baseline.y)
