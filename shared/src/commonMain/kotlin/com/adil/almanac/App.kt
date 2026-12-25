@@ -49,9 +49,18 @@ import org.jetbrains.compose.resources.stringResource
 
 private const val NO_STORY = -1L
 
-/** @param addWidget null where the home screen can't add one. */
+/**
+ * @param addWidget null where the home screen can't add one.
+ * @param onVersion a tap on the version name in Settings. Null where it does nothing.
+ */
 @Composable
-fun App(repository: EditionRepository, store: SettingsStore, addWidget: (() -> Unit)?) = AlmanacTheme {
+fun App(
+    repository: EditionRepository,
+    store: SettingsStore,
+    addWidget: (() -> Unit)?,
+    version: String,
+    onVersion: (() -> Unit)?,
+) = AlmanacTheme {
     val choices = viewModel { SettingsViewModel(store) }
     val today = viewModel { TodayViewModel(repository, choices.settings) }
     val state by today.state.collectAsStateWithLifecycle()
@@ -61,7 +70,7 @@ fun App(repository: EditionRepository, store: SettingsStore, addWidget: (() -> U
         onPauseOrDispose { }
     }
     Box(Modifier.fillMaxSize().background(AlmanacColors.Background)) {
-        settings?.let { Screens(it, state, choices, today, addWidget) }
+        settings?.let { Screens(it, state, choices, today, addWidget, version, onVersion) }
     }
 }
 
@@ -72,6 +81,8 @@ private fun Screens(
     choices: SettingsViewModel,
     today: TodayViewModel,
     addWidget: (() -> Unit)?,
+    version: String,
+    onVersion: (() -> Unit)?,
 ) {
     // The app rises over the last onboarding step. A returning reader sees it at once.
     val welcomed = rememberSaveable { !settings.onboarded }
@@ -95,7 +106,7 @@ private fun Screens(
                 alpha = entrance.value
                 translationY = (1f - entrance.value) * 32.dp.toPx()
             },
-        ) { Reader(settings, state, choices, today, welcomed) }
+        ) { Reader(settings, state, choices, today, welcomed, version, onVersion) }
     }
 }
 
@@ -106,6 +117,8 @@ private fun Reader(
     choices: SettingsViewModel,
     today: TodayViewModel,
     welcomed: Boolean,
+    version: String,
+    onVersion: (() -> Unit)?,
 ) {
     val scope = rememberCoroutineScope()
     val stage = remember { StoryStage(scope, today::markRead) }
@@ -152,6 +165,8 @@ private fun Reader(
         Box(hiddenWhen(pickerOpen)) {
             SettingsScreen(
                 settings = settings,
+                version = version,
+                onVersion = onVersion,
                 onAlerts = { on -> choices.change { it.copy(alerts = on) } },
                 onCount = { count -> choices.change { it.copy(count = count) } },
                 onInterests = { pickerOpen = true },

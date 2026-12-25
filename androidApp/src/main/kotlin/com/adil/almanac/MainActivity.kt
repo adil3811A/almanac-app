@@ -15,6 +15,6 @@ class MainActivity : ComponentActivity() {
         val app = application as AlmanacApplication
         // TODO task 8: ask Android to pin the real widget. Until then the step is only a preview, never in release.
         val addWidget: (() -> Unit)? = if (BuildConfig.BUILD_TYPE == "release") null else ({})
-        setContent { App(app.repository, app.settings, addWidget) }
+        setContent { App(app.repository, app.settings, addWidget, BuildConfig.VERSION_NAME, onVersion = app.stats::toggle) }
     }
 }

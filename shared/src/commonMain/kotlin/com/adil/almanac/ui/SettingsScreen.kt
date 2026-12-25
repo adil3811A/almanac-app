@@ -9,7 +9,9 @@ import almanac.shared.generated.resources.interests
 import almanac.shared.generated.resources.none_yet
 import almanac.shared.generated.resources.privacy_note
 import almanac.shared.generated.resources.settings
+import almanac.shared.generated.resources.show_stats
 import almanac.shared.generated.resources.stories_a_day
+import almanac.shared.generated.resources.version
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
@@ -54,6 +56,8 @@ import org.jetbrains.compose.resources.stringResource
 @Composable
 fun SettingsScreen(
     settings: Settings,
+    version: String,
+    onVersion: (() -> Unit)?,
     onAlerts: (Boolean) -> Unit,
     onCount: (Int) -> Unit,
     onInterests: () -> Unit,
@@ -126,12 +130,26 @@ fun SettingsScreen(
                     GlyphIcon(Glyph.Forward, 20.dp, AlmanacColors.Small)
                 }
             }
-            BasicText(
-                stringResource(Res.string.privacy_note),
-                Modifier.padding(top = 32.dp),
-                style = type.note,
-                color = { AlmanacColors.Small },
-            )
+            Column {
+                BasicText(
+                    stringResource(Res.string.privacy_note),
+                    Modifier.padding(top = 32.dp),
+                    style = type.note,
+                    color = { AlmanacColors.Small },
+                )
+                BasicText(
+                    stringResource(Res.string.version, version),
+                    Modifier
+                        .clickable(
+                            enabled = onVersion != null,
+                            onClickLabel = stringResource(Res.string.show_stats),
+                            onClick = { onVersion?.invoke() },
+                        )
+                        .padding(vertical = 14.dp),
+                    style = type.note,
+                    color = { AlmanacColors.Small },
+                )
+            }
         }
     }
 }
