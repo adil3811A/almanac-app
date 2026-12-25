@@ -35,6 +35,9 @@ class Scrubber(private val list: LazyListState, private val scope: CoroutineScop
     private var position by mutableFloatStateOf(0f)
     /** True from a drag until the list is moved another way. The mark then stays where it was left. */
     private var holds by mutableStateOf(false)
+    /** Whether the date was on screen when the finger came down. The story's name then takes its place. */
+    var nameInDate by mutableStateOf(false)
+        private set
     private var target = 0f
     private var held = false
     private var follow: Job? = null
@@ -44,6 +47,8 @@ class Scrubber(private val list: LazyListState, private val scope: CoroutineScop
 
     fun grab(to: Float) {
         held = true
+        // Decided once per drag, so the name doesn't switch places while the list glides away.
+        nameInDate = list.firstVisibleItemIndex == DATE_INDEX && list.storyPosition() < -0.6f
         scope.launch { lift.animateTo(1f, almanacTween(200)) }
         moveTo(to)
     }

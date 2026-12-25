@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -108,11 +109,7 @@ private fun Edition(state: TodayState.Ready) {
         ),
     ) {
         item(key = "date", contentType = "date") {
-            BasicText(
-                state.date,
-                Modifier.padding(start = 20.dp, end = 20.dp, top = 24.dp).semantics { heading() },
-                style = type.date,
-            )
+            DateOrName(state.date, shown, scrubber)
         }
         // Stays at the top, so the lines never slide away from under the finger.
         stickyHeader(key = "pinned", contentType = "pinned") {
@@ -164,16 +161,44 @@ private fun Edition(state: TodayState.Ready) {
     }
 }
 
-/** How much has been read. While the lines are dragged, the story under the finger instead. */
+/** The date. While the lines are dragged, the name of the story under the finger instead. */
+@Composable
+private fun DateOrName(date: String, shown: List<StoryItem>, scrubber: Scrubber) {
+    val story by rememberMarkedStory(shown, scrubber)
+    val name = { if (scrubber.nameInDate) scrubber.lift.value else 0f }
+    Box(Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 24.dp)) {
+        BasicText(
+            date,
+            Modifier.semantics { heading() }.graphicsLayer { alpha = 1f - name() },
+            style = type.date,
+        )
+        // Takes the date's height and may only grow upwards, so the lines never move under the finger.
+        BasicText(
+            story?.title.orEmpty(),
+            Modifier
+                .matchParentSize()
+                .wrapContentHeight(Alignment.Bottom, unbounded = true)
+                .graphicsLayer {
+                    alpha = name()
+                    translationY = (1f - name()) * 8.dp.toPx()
+                }
+                .clearAndSetSemantics {},
+            style = type.headline,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
+}
+
+/** How much has been read. If the date is off screen, the story's name shows here during a drag. */
 @Composable
 private fun Caption(read: List<Boolean>, shown: List<StoryItem>, scrubber: Scrubber) {
-    val story by remember(shown, scrubber) {
-        derivedStateOf { shown.getOrNull(scrubber.mark.roundToInt().coerceAtMost(shown.lastIndex)) }
-    }
+    val story by rememberMarkedStory(shown, scrubber)
+    val name = { if (scrubber.nameInDate) 0f else scrubber.lift.value }
     Box(Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 2.dp, bottom = 10.dp)) {
         BasicText(
             stringResource(Res.string.read_count, read.count { it }, read.size),
-            Modifier.graphicsLayer { alpha = 1f - scrubber.lift.value },
+            Modifier.graphicsLayer { alpha = 1f - name() },
             style = type.label,
             color = { AlmanacColors.Small },
         )
@@ -181,8 +206,8 @@ private fun Caption(read: List<Boolean>, shown: List<StoryItem>, scrubber: Scrub
             story?.let { "${it.rank}  ${it.title}" }.orEmpty(),
             Modifier
                 .graphicsLayer {
-                    alpha = scrubber.lift.value
-                    translationY = (1f - scrubber.lift.value) * 6.dp.toPx()
+                    alpha = name()
+                    translationY = (1f - name()) * 6.dp.toPx()
                 }
                 .clearAndSetSemantics {},
             style = type.label,
@@ -190,6 +215,11 @@ private fun Caption(read: List<Boolean>, shown: List<StoryItem>, scrubber: Scrub
             overflow = TextOverflow.Ellipsis,
         )
     }
+}
+
+@Composable
+private fun rememberMarkedStory(shown: List<StoryItem>, scrubber: Scrubber) = remember(shown, scrubber) {
+    derivedStateOf { shown.getOrNull(scrubber.mark.roundToInt().coerceAtMost(shown.lastIndex)) }
 }
 
 @Composable
