@@ -1,20 +1,45 @@
 package com.adil.almanac
 
+import android.content.Intent
 import android.graphics.Color
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import com.adil.almanac.widget.EXTRA_STORY
+import com.adil.almanac.widget.addTodayWidget
+import com.adil.almanac.widget.canAddWidget
 
 class MainActivity : ComponentActivity() {
+    /** The story tapped on the widget, until it is open. */
+    private var asked by mutableStateOf<Long?>(null)
+
     override fun onCreate(savedInstanceState: Bundle?) {
         val bars = SystemBarStyle.dark(Color.TRANSPARENT)
         enableEdgeToEdge(statusBarStyle = bars, navigationBarStyle = bars)
         super.onCreate(savedInstanceState)
+        // Not after a rotation or from the recent apps: the reader may have closed that story since.
+        val again = intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0
+        if (savedInstanceState == null && !again) asked = storyIn(intent)
         val app = application as AlmanacApplication
-        // TODO task 8: ask Android to pin the real widget. Until then the step is only a preview, never in release.
-        val addWidget: (() -> Unit)? = if (BuildConfig.BUILD_TYPE == "release") null else ({})
-        setContent { App(app.repository, app.settings, addWidget, BuildConfig.VERSION_NAME, onVersion = app.stats::toggle) }
+        val addWidget = if (canAddWidget(this)) ({ addTodayWidget(this) }) else null
+        setContent {
+            App(
+                app.repository, app.settings, addWidget, BuildConfig.VERSION_NAME, onVersion = app.stats::toggle,
+                asked = asked, onAsked = { asked = null },
+            )
+        }
     }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        storyIn(intent)?.let { asked = it }
+    }
+
+    private fun storyIn(intent: Intent) =
+        if (intent.hasExtra(EXTRA_STORY)) intent.getLongExtra(EXTRA_STORY, 0L) else null
 }

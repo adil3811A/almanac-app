@@ -1,0 +1,143 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@android:id/background"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/widget_background"
+    android:clipToOutline="true"
+    android:orientation="vertical"
+    android:paddingHorizontal="20dp"
+    android:paddingTop="16dp"
+    android:paddingBottom="10dp">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginBottom="8dp"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <TextView
+            android:id="@+id/widget_date"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:fontFamily="@font/widget_newsreader"
+            android:letterSpacing="-0.02"
+            android:maxLines="1"
+            android:text="Almanac"
+            android:textColor="#ECEAE6"
+            android:textSize="24sp" />
+
+        <ImageView
+            android:layout_width="22dp"
+            android:layout_height="22dp"
+            android:contentDescription="@null"
+            android:src="@drawable/widget_bars" />
+    </LinearLayout>
+
+    <TextView
+        android:id="@+id/widget_empty"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:fontFamily="@font/widget_hanken"
+        android:text="@string/widget_empty"
+        android:textColor="#9A9791"
+        android:textSize="16sp" />
+
+    <LinearLayout
+        android:id="@+id/widget_story_1"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:visibility="invisible">
+
+        <TextView
+            android:id="@+id/widget_rank_1"
+            android:layout_width="26dp"
+            android:layout_height="match_parent"
+            android:fontFamily="@font/widget_hanken"
+            android:gravity="top"
+            android:paddingTop="5dp"
+            android:textColor="#CDAE74"
+            android:textSize="14sp" />
+
+        <TextView
+            android:id="@+id/widget_title_1"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:ellipsize="end"
+            android:fontFamily="@font/widget_newsreader"
+            android:gravity="top"
+            android:maxLines="2"
+            android:textColor="#ECEAE6"
+            android:textSize="18sp" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/widget_story_2"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:visibility="invisible">
+
+        <TextView
+            android:id="@+id/widget_rank_2"
+            android:layout_width="26dp"
+            android:layout_height="match_parent"
+            android:fontFamily="@font/widget_hanken"
+            android:gravity="top"
+            android:paddingTop="5dp"
+            android:textColor="#9A9791"
+            android:textSize="14sp" />
+
+        <TextView
+            android:id="@+id/widget_title_2"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:ellipsize="end"
+            android:fontFamily="@font/widget_newsreader"
+            android:gravity="top"
+            android:maxLines="2"
+            android:textColor="#ECEAE6"
+            android:textSize="18sp" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/widget_story_3"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:visibility="invisible">
+
+        <TextView
+            android:id="@+id/widget_rank_3"
+            android:layout_width="26dp"
+            android:layout_height="match_parent"
+            android:fontFamily="@font/widget_hanken"
+            android:gravity="top"
+            android:paddingTop="5dp"
+            android:textColor="#9A9791"
+            android:textSize="14sp" />
+
+        <TextView
+            android:id="@+id/widget_title_3"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:ellipsize="end"
+            android:fontFamily="@font/widget_newsreader"
+            android:gravity="top"
+            android:maxLines="2"
+            android:textColor="#ECEAE6"
+            android:textSize="18sp" />
+    </LinearLayout>
+</LinearLayout>

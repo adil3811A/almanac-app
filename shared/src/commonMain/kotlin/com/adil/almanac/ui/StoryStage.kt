@@ -85,6 +85,15 @@ class StoryStage(private val scope: CoroutineScope, private val onRead: (Long) -
         scope.launch(start = CoroutineStart.UNDISPATCHED) { progress.snapTo(1f) }
     }
 
+    /** Opens a story asked for from outside the app. Over another open story, it takes its place at once. */
+    fun show(item: StoryItem) {
+        if (!isOpen) return open(item)
+        if (item.id == story?.id) return
+        from = null
+        restore(item, visit + 1)
+        onRead(item.id)
+    }
+
     private fun begin(item: StoryItem) {
         pages = if (shown.any { it.id == item.id }) shown else listOf(item)
         turned = null

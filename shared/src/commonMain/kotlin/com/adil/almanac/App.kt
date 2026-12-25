@@ -52,6 +52,8 @@ private const val NO_STORY = -1L
 /**
  * @param addWidget null where the home screen can't add one.
  * @param onVersion a tap on the version name in Settings. Null where it does nothing.
+ * @param asked the story tapped on the widget, null when there is none.
+ * @param onAsked called once that story has been dealt with.
  */
 @Composable
 fun App(
@@ -60,6 +62,8 @@ fun App(
     addWidget: (() -> Unit)?,
     version: String,
     onVersion: (() -> Unit)?,
+    asked: Long? = null,
+    onAsked: () -> Unit = {},
 ) = AlmanacTheme {
     val choices = viewModel { SettingsViewModel(store) }
     val today = viewModel { TodayViewModel(repository, choices.settings) }
@@ -70,7 +74,7 @@ fun App(
         onPauseOrDispose { }
     }
     Box(Modifier.fillMaxSize().background(AlmanacColors.Background)) {
-        settings?.let { Screens(it, state, choices, today, addWidget, version, onVersion) }
+        settings?.let { Screens(it, state, choices, today, addWidget, version, onVersion, asked, onAsked) }
     }
 }
 
@@ -83,6 +87,8 @@ private fun Screens(
     addWidget: (() -> Unit)?,
     version: String,
     onVersion: (() -> Unit)?,
+    asked: Long?,
+    onAsked: () -> Unit,
 ) {
     // The app rises over the last onboarding step. A returning reader sees it at once.
     val welcomed = rememberSaveable { !settings.onboarded }
@@ -106,7 +112,7 @@ private fun Screens(
                 alpha = entrance.value
                 translationY = (1f - entrance.value) * 32.dp.toPx()
             },
-        ) { Reader(settings, state, choices, today, welcomed, version, onVersion) }
+        ) { Reader(settings, state, choices, today, welcomed, version, onVersion, asked, onAsked) }
     }
 }
 
@@ -119,6 +125,8 @@ private fun Reader(
     welcomed: Boolean,
     version: String,
     onVersion: (() -> Unit)?,
+    asked: Long?,
+    onAsked: () -> Unit,
 ) {
     val scope = rememberCoroutineScope()
     val stage = remember { StoryStage(scope, today::markRead) }
@@ -143,6 +151,19 @@ private fun Reader(
         LaunchedEffect(open, stage.visit) {
             reading = open
             visit = stage.visit
+        }
+    }
+
+    if (restored && asked != null && state is TodayState.Ready) {
+        LaunchedEffect(asked) {
+            // A widget can be older than the edition. Then the app just opens on today.
+            state.stories.find { it.id == asked }?.let {
+                pickerOpen = false
+                settingsOpen = false
+                today.prepare(it.id)
+                stage.show(it)
+            }
+            onAsked()
         }
     }
 
