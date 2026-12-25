@@ -42,6 +42,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
@@ -59,6 +60,9 @@ import org.jetbrains.compose.resources.stringResource
 
 private const val NOT_CHOSEN = -1L
 private const val NONE = -2L
+
+/** Frames until every row has its new height after a swipe between full stories. */
+private const val SETTLE_FRAMES = 4
 
 @Composable
 fun TodayScreen(
@@ -143,10 +147,14 @@ private fun Edition(
         if (place < 0) return@LaunchedEffect
         scrubber.letGo()
         openId = shown[place].id
-        // Rows take their new heights at once, so the card is in its final place straight away.
+        // Rows take their new heights at once, but only over the next frames. The story above folds up
+        // then and would pull this one behind the pinned lines, so its place is asked for again.
         glide = true
         change++
-        list.showStory(if (place == 0) -1f else place.toFloat())
+        repeat(SETTLE_FRAMES) {
+            list.showStory(if (place == 0) -1f else place.toFloat())
+            withFrameNanos {}
+        }
     }
 
     LaunchedEffect(change) {
