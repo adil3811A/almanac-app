@@ -12,6 +12,7 @@ class MainActivity : ComponentActivity() {
         val bars = SystemBarStyle.dark(Color.TRANSPARENT)
         enableEdgeToEdge(statusBarStyle = bars, navigationBarStyle = bars)
         super.onCreate(savedInstanceState)
-        setContent { App() }
+        val repository = (application as AlmanacApplication).repository
+        setContent { App(repository) }
     }
 }

@@ -1,19 +1,22 @@
 package com.adil.almanac
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import com.adil.almanac.ui.AlmanacColors
+import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.LifecycleResumeEffect
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.adil.almanac.data.EditionRepository
 import com.adil.almanac.ui.AlmanacTheme
-import com.adil.almanac.ui.type
+import com.adil.almanac.ui.TodayScreen
+import com.adil.almanac.ui.TodayViewModel
 
 @Composable
-fun App() = AlmanacTheme {
-    Box(Modifier.fillMaxSize().background(AlmanacColors.Background), Alignment.Center) {
-        BasicText("Almanac", style = type.date)
+fun App(repository: EditionRepository) = AlmanacTheme {
+    val today = viewModel { TodayViewModel(repository) }
+    val state by today.state.collectAsStateWithLifecycle()
+    LifecycleResumeEffect(today) {
+        today.refresh()
+        onPauseOrDispose { }
     }
+    TodayScreen(state, onRetry = today::refresh)
 }

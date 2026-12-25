@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="read_count">%1$d of %2$d read</string>
+    <string name="topic_all">All</string>
+    <string name="topic_models">Models</string>
+    <string name="topic_tools">Tools</string>
+    <string name="topic_research">Research</string>
+    <string name="topic_benchmarks">Benchmarks</string>
+    <string name="full_story">Full story</string>
+    <string name="quiet_topic">Nothing here today. The big stories are still under All.</string>
+    <string name="cant_load">We can’t reach Almanac right now.</string>
+    <string name="try_again">Try again</string>
+</resources>
