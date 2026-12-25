@@ -85,7 +85,7 @@ class EditionRepository(
 }
 
 private fun StoryDto.toRow(date: String) =
-    StoryRow(id, date, rank, title, summary, source, url, publishedAt, topic, audioUrl)
+    StoryRow(id, date, rank, title, summary, source, url, publishedAt, topic, audioUrl, tags = AlmanacJson.encodeToString(tags))
 
 private fun StoryRow.toStory(read: Boolean) =
-    Story(id, rank, title, summary, source, url, publishedAt, topic, audioUrl, read)
+    Story(id, rank, title, summary, source, url, publishedAt, topic, audioUrl, read, AlmanacJson.decodeFromString(tags))

@@ -1,24 +1,25 @@
 package com.adil.almanac.ui
 
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.adil.almanac.data.Edition
 import com.adil.almanac.data.EditionRepository
+import com.adil.almanac.data.Settings
 import kotlin.time.Clock
 import kotlin.time.Instant
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-
-/** "Stories a day" will come from settings. It limits the whole app. */
-const val MAX_STORIES = 50
 
 @Immutable
 data class StoryItem(
@@ -30,6 +31,9 @@ data class StoryItem(
     val summary: String,
     val topic: String,
     val read: Boolean,
+    val url: String,
+    /** Carries one of the chosen interests. */
+    val forYou: Boolean,
 )
 
 sealed interface TodayState {
@@ -40,21 +44,40 @@ sealed interface TodayState {
     data class Ready(val date: String, val stories: List<StoryItem>) : TodayState
 }
 
-class TodayViewModel(private val repository: EditionRepository) : ViewModel() {
+class TodayViewModel(private val repository: EditionRepository, settings: Flow<Settings?>) : ViewModel() {
     private val now = MutableStateFlow(Clock.System.now())
     private val unreachable = MutableStateFlow(false)
     private var refreshing: Job? = null
 
     val state: StateFlow<TodayState> =
-        combine(repository.edition, now, unreachable) { edition, now, unreachable ->
+        combine(repository.edition, now, unreachable, settings.filterNotNull()) { edition, now, unreachable, settings ->
             when {
-                edition != null -> edition.toReady(now)
+                edition != null -> edition.toReady(now, settings)
                 unreachable -> TodayState.Unreachable
                 else -> TodayState.Loading
             }
         }
             .flowOn(Dispatchers.Default)
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), TodayState.Loading)
+
+    /** Full stories, ready before they are opened. An empty one couldn't be fetched. */
+    private val bodies = mutableStateMapOf<Long, List<String>>()
+    private val fetching = mutableSetOf<Long>()
+
+    fun body(id: Long): List<String>? = bodies[id]
+
+    /** Called when a summary opens, so the full story is there by the time it is wanted. */
+    fun prepare(id: Long) {
+        if (!bodies[id].isNullOrEmpty() || !fetching.add(id)) return
+        viewModelScope.launch {
+            bodies[id] = repository.body(id).orEmpty()
+            fetching -= id
+        }
+    }
+
+    fun markRead(id: Long) {
+        viewModelScope.launch { repository.markRead(id) }
+    }
 
     /** Called whenever the app comes to the front. Quiet: the saved edition stays on screen. */
     fun refresh() {
@@ -68,9 +91,9 @@ class TodayViewModel(private val repository: EditionRepository) : ViewModel() {
     }
 }
 
-private fun Edition.toReady(now: Instant) = TodayState.Ready(
+private fun Edition.toReady(now: Instant, settings: Settings) = TodayState.Ready(
     date = dayAndMonth(date),
-    stories = stories.take(MAX_STORIES).map { story ->
+    stories = stories.take(settings.count).map { story ->
         StoryItem(
             id = story.id,
             rank = story.rank,
@@ -79,6 +102,8 @@ private fun Edition.toReady(now: Instant) = TodayState.Ready(
             summary = story.summary,
             topic = story.topic,
             read = story.read,
+            url = story.url,
+            forYou = story.tags.any { it in settings.interests },
         )
     },
 )

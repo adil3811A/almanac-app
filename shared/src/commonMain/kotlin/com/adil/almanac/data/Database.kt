@@ -1,5 +1,6 @@
 package com.adil.almanac.data
 
+import androidx.room3.ColumnInfo
 import androidx.room3.ConstructedBy
 import androidx.room3.Dao
 import androidx.room3.Database
@@ -11,7 +12,10 @@ import androidx.room3.Query
 import androidx.room3.RoomDatabase
 import androidx.room3.RoomDatabaseConstructor
 import androidx.room3.Transaction
+import androidx.room3.migration.Migration
+import androidx.sqlite.SQLiteConnection
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
+import androidx.sqlite.execSQL
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.Flow
 
@@ -29,6 +33,8 @@ data class StoryRow(
     val audioUrl: String?,
     /** Paragraphs as a JSON list. Null until the full story has been fetched. */
     val body: String? = null,
+    /** A JSON list. */
+    @ColumnInfo(defaultValue = "[]") val tags: String = "[]",
 )
 
 /** Kept apart from the stories, so a rebuilt edition never loses reading progress. */
@@ -79,7 +85,7 @@ interface EditionDao {
     }
 }
 
-@Database(entities = [StoryRow::class, ReadRow::class, TagRow::class], version = 1, exportSchema = false)
+@Database(entities = [StoryRow::class, ReadRow::class, TagRow::class], version = 2, exportSchema = false)
 @ConstructedBy(AlmanacDatabaseConstructor::class)
 abstract class AlmanacDatabase : RoomDatabase() {
     abstract fun edition(): EditionDao
@@ -90,7 +96,13 @@ expect object AlmanacDatabaseConstructor : RoomDatabaseConstructor<AlmanacDataba
     override fun initialize(): AlmanacDatabase
 }
 
+/** Adds the tags. Reading progress is kept. */
+private object AddTags : Migration(1, 2) {
+    override suspend fun migrate(connection: SQLiteConnection) =
+        connection.execSQL("ALTER TABLE stories ADD COLUMN tags TEXT NOT NULL DEFAULT '[]'")
+}
+
 const val DATABASE_NAME = "almanac.db"
 
 fun RoomDatabase.Builder<AlmanacDatabase>.open(io: CoroutineDispatcher): AlmanacDatabase =
-    setDriver(BundledSQLiteDriver()).setQueryCoroutineContext(io).build()
+    setDriver(BundledSQLiteDriver()).addMigrations(AddTags).setQueryCoroutineContext(io).build()

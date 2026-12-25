@@ -3,6 +3,7 @@ package com.adil.almanac.ui
 import almanac.shared.generated.resources.Res
 import almanac.shared.generated.resources.topic_all
 import almanac.shared.generated.resources.topic_benchmarks
+import almanac.shared.generated.resources.topic_for_you
 import almanac.shared.generated.resources.topic_models
 import almanac.shared.generated.resources.topic_research
 import almanac.shared.generated.resources.topic_tools
@@ -50,20 +51,25 @@ import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
-/** [key] is the backend's name for the topic. All has none. */
+/** [key] is the backend's name for the topic. All and For you have none. */
 enum class Topic(val key: String?, val label: StringResource) {
     All(null, Res.string.topic_all),
+    ForYou(null, Res.string.topic_for_you),
     Models("models", Res.string.topic_models),
     Tools("tools", Res.string.topic_tools),
     Research("research", Res.string.topic_research),
     Benchmarks("benchmarks", Res.string.topic_benchmarks);
 
-    fun has(story: StoryItem) = key == null || story.topic == key
+    fun has(story: StoryItem) = when (this) {
+        All -> true
+        ForYou -> story.forYou
+        else -> story.topic == key
+    }
 }
 
 /** The highlight is one shape that slides behind the names. It can also be picked up and dragged. */
 @Composable
-fun TopicBar(selected: Topic, onSelect: (Topic) -> Unit, modifier: Modifier = Modifier) {
+fun TopicBar(topics: List<Topic>, selected: Topic, onSelect: (Topic) -> Unit, modifier: Modifier = Modifier) {
     val scope = rememberCoroutineScope()
     val scroll = rememberScrollState()
     val haptics = LocalHapticFeedback.current
@@ -76,6 +82,7 @@ fun TopicBar(selected: Topic, onSelect: (Topic) -> Unit, modifier: Modifier = Mo
     val lift = animateFloatAsState(if (dragging) 1f else 0f, almanacTween(200))
     val place = places[selected]
     val select by rememberUpdatedState(onSelect)
+    val all by rememberUpdatedState(topics)
 
     LaunchedEffect(place, dragging) {
         if (place == null || dragging) return@LaunchedEffect
@@ -97,12 +104,12 @@ fun TopicBar(selected: Topic, onSelect: (Topic) -> Unit, modifier: Modifier = Mo
     }
 
     fun drag(by: Float) {
-        val first = places[Topic.entries.first()] ?: return
-        val last = places[Topic.entries.last()] ?: return
+        val first = places[all.first()] ?: return
+        val last = places[all.last()] ?: return
         val center = (left.value + width.value / 2 + by).coerceIn(first.center.x, last.center.x)
         // The width blends between the two names the highlight is passing.
-        val a = Topic.entries.last { it == Topic.entries.first() || (places[it]?.center?.x ?: 0f) <= center }
-        val b = Topic.entries.getOrElse(a.ordinal + 1) { a }
+        val a = all.last { it == all.first() || (places[it]?.center?.x ?: 0f) <= center }
+        val b = all.getOrElse(all.indexOf(a) + 1) { a }
         val from = places[a] ?: return
         val to = places[b] ?: return
         val part = if (a == b) 0f else (center - from.center.x) / (to.center.x - from.center.x)
@@ -142,7 +149,7 @@ fun TopicBar(selected: Topic, onSelect: (Topic) -> Unit, modifier: Modifier = Mo
                 },
             )
             Row(Modifier.selectableGroup()) {
-                Topic.entries.forEach { topic ->
+                topics.forEach { topic ->
                     val isSelected = topic == selected
                     val color = animateColorAsState(
                         if (topic == (over ?: selected)) AlmanacColors.Text else AlmanacColors.Small, almanacTween(),

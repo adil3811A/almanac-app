@@ -9,8 +9,10 @@ import platform.Foundation.NSDocumentDirectory
 import platform.Foundation.NSSearchPathForDirectoriesInDomains
 import platform.Foundation.NSUserDomainMask
 
+val documents: String
+    get() = NSSearchPathForDirectoriesInDomains(NSDocumentDirectory, NSUserDomainMask, true).first() as String
+
 fun createRepository(baseUrl: String): EditionRepository {
-    val folder = NSSearchPathForDirectoriesInDomains(NSDocumentDirectory, NSUserDomainMask, true).first() as String
-    val database = Room.databaseBuilder<AlmanacDatabase>("$folder/$DATABASE_NAME").open(Dispatchers.IO)
+    val database = Room.databaseBuilder<AlmanacDatabase>("$documents/$DATABASE_NAME").open(Dispatchers.IO)
     return EditionRepository(AlmanacApi(HttpClient(Darwin), baseUrl), database.edition())
 }

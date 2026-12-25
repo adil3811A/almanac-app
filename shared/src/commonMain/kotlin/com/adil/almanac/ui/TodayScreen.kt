@@ -2,8 +2,10 @@ package com.adil.almanac.ui
 
 import almanac.shared.generated.resources.Res
 import almanac.shared.generated.resources.cant_load
+import almanac.shared.generated.resources.quiet_for_you
 import almanac.shared.generated.resources.quiet_topic
 import almanac.shared.generated.resources.read_count
+import almanac.shared.generated.resources.settings
 import almanac.shared.generated.resources.try_again
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -12,6 +14,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.displayCutout
@@ -40,7 +43,9 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.heading
@@ -55,24 +60,57 @@ private const val NOT_CHOSEN = -1L
 private const val NONE = -2L
 
 @Composable
-fun TodayScreen(state: TodayState, onRetry: () -> Unit) {
+fun TodayScreen(
+    state: TodayState,
+    stage: StoryStage,
+    forYou: Boolean,
+    startOnForYou: Boolean,
+    onPrepare: (Long) -> Unit,
+    onSettings: () -> Unit,
+    onRetry: () -> Unit,
+) {
     Box(
         Modifier
             .fillMaxSize()
             .background(AlmanacColors.Background)
+            // Steps back and dims while a story grows over it. Hidden once the story covers it.
+            .drawWithContent {
+                val p = stage.progress.value
+                if (p == 1f && stage.isOpen) return@drawWithContent
+                drawContent()
+                if (p > 0f) drawRect(AlmanacColors.Background, alpha = 0.6f * p)
+            }
+            .graphicsLayer {
+                scaleX = 1f - 0.04f * stage.progress.value
+                scaleY = scaleX
+            }
+            .onPlaced { stage.list = it }
             .windowInsetsPadding(WindowInsets.statusBars.union(WindowInsets.displayCutout)),
     ) {
         when (state) {
             TodayState.Loading -> Unit
             TodayState.Unreachable -> Unreachable(onRetry)
-            is TodayState.Ready -> Edition(state)
+            is TodayState.Ready -> Edition(state, stage, forYou, startOnForYou, onPrepare, onSettings)
         }
     }
 }
 
 @Composable
-private fun Edition(state: TodayState.Ready) {
-    var topic by rememberSaveable { mutableStateOf(Topic.All) }
+private fun Edition(
+    state: TodayState.Ready,
+    stage: StoryStage,
+    forYou: Boolean,
+    startOnForYou: Boolean,
+    onPrepare: (Long) -> Unit,
+    onSettings: () -> Unit,
+) {
+    var picked by rememberSaveable {
+        // An empty tab would be a poor welcome, so For you comes first only when it has something.
+        mutableStateOf(if (startOnForYou && state.stories.any { it.forYou }) Topic.ForYou else Topic.All)
+    }
+    // Without interests there is no For you.
+    val topic = if (picked == Topic.ForYou && !forYou) Topic.All else picked
+    val topics = remember(forYou) { Topic.entries.filter { it != Topic.ForYou || forYou } }
     var openId by rememberSaveable { mutableLongStateOf(NOT_CHOSEN) }
     // Counts topic changes. While one is running, rows glide to their new places.
     var change by remember { mutableStateOf(0) }
@@ -83,6 +121,8 @@ private fun Edition(state: TodayState.Ready) {
     val read = remember(state.stories) { state.stories.map { it.read } }
     // Until the reader chooses, the first story is open.
     val open = if (openId == NOT_CHOSEN) shown.firstOrNull()?.id else openId
+
+    LaunchedEffect(open) { if (open != null && open != NONE) onPrepare(open) }
 
     val scope = rememberCoroutineScope()
     val scrubber = remember(list) { Scrubber(list, scope) }
@@ -109,11 +149,19 @@ private fun Edition(state: TodayState.Ready) {
         ),
     ) {
         item(key = "date", contentType = "date") {
-            DateOrName(state.date, shown, scrubber)
+            Row(
+                Modifier.fillMaxWidth().padding(start = 20.dp, end = 12.dp, top = 22.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                DateOrName(state.date, shown, scrubber, Modifier.weight(1f))
+                GlyphButton(
+                    Glyph.Settings, stringResource(Res.string.settings), onSettings, color = AlmanacColors.Soft,
+                )
+            }
         }
         // Stays at the top, so the lines never slide away from under the finger.
         stickyHeader(key = "pinned", contentType = "pinned") {
-            Column(Modifier.background(AlmanacColors.Background)) {
+            Column(Modifier.onPlaced { stage.pinned = it }.background(AlmanacColors.Background)) {
                 ProgressLines(
                     read = read,
                     lines = lines,
@@ -122,10 +170,10 @@ private fun Edition(state: TodayState.Ready) {
                     modifier = Modifier.padding(horizontal = 20.dp),
                 )
                 Caption(read, shown, scrubber)
-                TopicBar(topic, onSelect = { picked ->
-                    if (picked != topic) {
+                TopicBar(topics, topic, onSelect = { chosen ->
+                    if (chosen != topic) {
                         scrubber.letGo()
-                        topic = picked
+                        picked = chosen
                         openId = NOT_CHOSEN
                         glide = true
                         change++
@@ -141,6 +189,8 @@ private fun Edition(state: TodayState.Ready) {
                 open = story.id == open,
                 glide = glide,
                 onToggle = { openId = if (story.id == open) NONE else story.id },
+                onOpen = { stage.open(story) },
+                onCard = { stage.placed(story.id, it) },
                 modifier = Modifier.animateItem(
                     fadeInSpec = if (glide) almanacTween() else null,
                     placementSpec = if (glide) almanacTween() else null,
@@ -151,11 +201,16 @@ private fun Edition(state: TodayState.Ready) {
         if (shown.isEmpty()) {
             item(key = "quiet", contentType = "quiet") {
                 BasicText(
-                    stringResource(Res.string.quiet_topic),
+                    stringResource(if (topic == Topic.ForYou) Res.string.quiet_for_you else Res.string.quiet_topic),
                     Modifier.animateItem(almanacTween(), null, null).padding(horizontal = 20.dp, vertical = 28.dp),
                     style = type.headline,
                     color = { AlmanacColors.Summary },
                 )
+            }
+        }
+        if (topic == Topic.All && read.isNotEmpty() && read.all { it }) {
+            item(key = "end", contentType = "end") {
+                AllCaughtUp(read.size, Modifier.animateItem(almanacTween(), null, null))
             }
         }
     }
@@ -163,10 +218,10 @@ private fun Edition(state: TodayState.Ready) {
 
 /** The date. While the lines are dragged, the name of the story under the finger instead. */
 @Composable
-private fun DateOrName(date: String, shown: List<StoryItem>, scrubber: Scrubber) {
+private fun DateOrName(date: String, shown: List<StoryItem>, scrubber: Scrubber, modifier: Modifier) {
     val story by rememberMarkedStory(shown, scrubber)
     val name = { if (scrubber.nameInDate) scrubber.lift.value else 0f }
-    Box(Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 24.dp)) {
+    Box(modifier) {
         BasicText(
             date,
             Modifier.semantics { heading() }.graphicsLayer { alpha = 1f - name() },
