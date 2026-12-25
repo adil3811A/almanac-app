@@ -28,6 +28,7 @@ object AlmanacColors {
     val Background = Color(0xFF000000)
     val Card = Color(0xFF1A1A19)
     val SelectedTopic = Color(0xFF262625)
+    val HeldTopic = Color(0xFF3A3A38)
     val Text = Color(0xFFECEAE6)
     val Summary = Color(0xFFC9C6C0)
     val Read = Color(0xFFA5A29C)

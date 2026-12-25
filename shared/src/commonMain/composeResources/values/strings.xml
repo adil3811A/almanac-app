@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="read_count">%1$d of %2$d read</string>
+    <string name="stories_slider">Move through the stories</string>
     <string name="topic_all">All</string>
     <string name="topic_models">Models</string>
     <string name="topic_tools">Tools</string>
