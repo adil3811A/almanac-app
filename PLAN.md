@@ -144,7 +144,9 @@ Do them in order. Each one ends with something Adil can see on his phone. **Stop
 
 1. Package name: `com.adil.almanac`.
 2. Backend: `~/Devlopment/almanac-backend`. Read only.
-3. Testing on his Android phone by USB.
+3. Testing on his Android phone by USB. **Never use an emulator:** the computer has 8 GB of memory and can't take it.
+
+Builds: one at a time, never in parallel. Building `trial` next to Android Studio has already run the computer out of memory once.
 
 ## Build types
 
