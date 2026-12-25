@@ -7,6 +7,7 @@ import android.content.ComponentName
 import android.content.Context
 import android.net.Uri
 import android.os.Build
+import android.os.Bundle
 import android.view.View
 import android.widget.RemoteViews
 import com.adil.almanac.data.Edition
@@ -32,6 +33,12 @@ const val EXTRA_STORY = "com.adil.almanac.STORY"
 
 private const val STORIES = 3
 
+// In dp, the same as in widget_today.xml.
+private const val SIDE = 20
+private const val RANK = 26
+private const val TOP = 66
+private const val LINE = 24
+
 /** Android gives a receiver about ten seconds. */
 private const val REFRESH_MS = 7_000L
 
@@ -39,7 +46,8 @@ private val background = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
 /**
  * The top three stories on the home screen. Drawn from the saved edition, so it works offline.
- * Plain RemoteViews instead of Glance, because Glance can't use the app's own fonts.
+ * Android ignores an app's own fonts in widgets, so the words are drawn as pictures. TalkBack still
+ * reads them.
  */
 class TodayWidget : AppWidgetProvider() {
     override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
@@ -56,7 +64,23 @@ class TodayWidget : AppWidgetProvider() {
             }
         }
     }
+
+    /** The reader has made the widget larger or smaller. */
+    override fun onAppWidgetOptionsChanged(context: Context, manager: AppWidgetManager, id: Int, options: Bundle) {
+        val source = context.applicationContext as? WidgetSource ?: return
+        val pending = goAsync()
+        background.launch {
+            try {
+                show(context, source.repository.edition.first())
+            } finally {
+                pending.finish()
+            }
+        }
+    }
 }
+
+/** The size on the home screen decides how many lines fit. */
+private data class Room(val width: Int, val height: Int)
 
 /** Redraws the widgets whenever the app saves a different top three. */
 fun <T> keepWidgetsFresh(app: T) where T : Context, T : WidgetSource {
@@ -81,25 +105,48 @@ private fun show(context: Context, edition: Edition?) {
     // Null on the few phones without widgets.
     val manager = AppWidgetManager.getInstance(context) ?: return
     val widget = ComponentName(context, TodayWidget::class.java)
-    if (manager.getAppWidgetIds(widget).isEmpty()) return
-    manager.updateAppWidget(widget, draw(context, edition))
-}
-
-private fun draw(context: Context, edition: Edition?) = RemoteViews(context.packageName, R.layout.widget_today).apply {
-    val stories = edition?.stories.orEmpty().take(STORIES)
-    if (edition != null) setTextViewText(R.id.widget_date, dayAndMonth(edition.date))
-    setViewVisibility(R.id.widget_empty, if (stories.isEmpty()) View.VISIBLE else View.GONE)
-    setOnClickPendingIntent(android.R.id.background, open(context, null))
-    Rows.forEachIndexed { i, row ->
-        val story = stories.getOrNull(i)
-        setViewVisibility(row.view, if (story == null) View.INVISIBLE else View.VISIBLE)
-        if (story != null) {
-            setTextViewText(row.rank, story.rank.toString())
-            setTextViewText(row.title, story.title)
-            setOnClickPendingIntent(row.view, open(context, story.id))
-        }
+    for (id in manager.getAppWidgetIds(widget)) {
+        val options = manager.getAppWidgetOptions(id)
+        // Upright, a home screen gives the smallest width and the largest height.
+        val room = Room(
+            options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH).takeIf { it > 0 } ?: 340,
+            options.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT).takeIf { it > 0 } ?: 240,
+        )
+        manager.updateAppWidget(id, draw(context, edition, room))
     }
 }
+
+private fun draw(context: Context, edition: Edition?, room: Room) =
+    RemoteViews(context.packageName, R.layout.widget_today).apply {
+        val words = WidgetText(context)
+        val stories = edition?.stories.orEmpty().take(STORIES)
+        val inside = room.width - 2 * SIDE
+        if (edition != null) {
+            val date = dayAndMonth(edition.date)
+            setImageViewBitmap(R.id.widget_date, words.headline(date, 24f, inside - 30, 1).picture)
+            setContentDescription(R.id.widget_date, date)
+        }
+        setViewVisibility(R.id.widget_empty, if (stories.isEmpty()) View.VISIBLE else View.GONE)
+        setOnClickPendingIntent(android.R.id.background, open(context, null))
+
+        // The headlines take the lines they need, and share what is left as space between them.
+        val height = room.height - TOP
+        val lines = (height / STORIES / (LINE * words.scale)).toInt().coerceIn(1, 3)
+        val titles = stories.map { words.headline(it.title, 19f, inside - RANK, lines) }
+        val left = height - titles.sumOf { it.heightDp }
+        val gap = (left / STORIES).coerceIn(0, 24)
+        Rows.forEachIndexed { i, row ->
+            val story = stories.getOrNull(i)
+            setViewVisibility(row.view, if (story == null) View.GONE else View.VISIBLE)
+            if (story != null) {
+                setTextViewText(row.rank, story.rank.toString())
+                setImageViewBitmap(row.title, titles[i].picture)
+                setContentDescription(row.title, story.title)
+                setViewPadding(row.view, 0, words.px(gap / 2f), 0, words.px(gap / 2f))
+                setOnClickPendingIntent(row.view, open(context, story.id))
+            }
+        }
+    }
 
 private fun open(context: Context, story: Long?): PendingIntent {
     val intent = checkNotNull(context.packageManager.getLaunchIntentForPackage(context.packageName))

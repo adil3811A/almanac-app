@@ -17,17 +17,13 @@
         android:gravity="center_vertical"
         android:orientation="horizontal">
 
-        <TextView
+        <ImageView
             android:id="@+id/widget_date"
             android:layout_width="0dp"
-            android:layout_height="wrap_content"
+            android:layout_height="32dp"
             android:layout_weight="1"
-            android:fontFamily="@font/widget_newsreader"
-            android:letterSpacing="-0.02"
-            android:maxLines="1"
-            android:text="Almanac"
-            android:textColor="#ECEAE6"
-            android:textSize="24sp" />
+            android:contentDescription="Almanac"
+            android:scaleType="matrix" />
 
         <ImageView
             android:layout_width="22dp"
@@ -40,7 +36,6 @@
         android:id="@+id/widget_empty"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:fontFamily="@font/widget_hanken"
         android:text="@string/widget_empty"
         android:textColor="#9A9791"
         android:textSize="16sp" />
@@ -48,96 +43,72 @@
     <LinearLayout
         android:id="@+id/widget_story_1"
         android:layout_width="match_parent"
-        android:layout_height="0dp"
-        android:layout_weight="1"
-        android:gravity="center_vertical"
+        android:layout_height="wrap_content"
         android:orientation="horizontal"
-        android:visibility="invisible">
+        android:visibility="gone">
 
         <TextView
             android:id="@+id/widget_rank_1"
             android:layout_width="26dp"
-            android:layout_height="match_parent"
-            android:fontFamily="@font/widget_hanken"
+            android:layout_height="wrap_content"
             android:gravity="top"
-            android:paddingTop="5dp"
+            android:paddingTop="3dp"
             android:textColor="#CDAE74"
             android:textSize="14sp" />
 
-        <TextView
+        <ImageView
             android:id="@+id/widget_title_1"
             android:layout_width="0dp"
-            android:layout_height="match_parent"
+            android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:ellipsize="end"
-            android:fontFamily="@font/widget_newsreader"
-            android:gravity="top"
-            android:maxLines="2"
-            android:textColor="#ECEAE6"
-            android:textSize="18sp" />
+            android:scaleType="matrix" />
     </LinearLayout>
 
     <LinearLayout
         android:id="@+id/widget_story_2"
         android:layout_width="match_parent"
-        android:layout_height="0dp"
-        android:layout_weight="1"
-        android:gravity="center_vertical"
+        android:layout_height="wrap_content"
         android:orientation="horizontal"
-        android:visibility="invisible">
+        android:visibility="gone">
 
         <TextView
             android:id="@+id/widget_rank_2"
             android:layout_width="26dp"
-            android:layout_height="match_parent"
-            android:fontFamily="@font/widget_hanken"
+            android:layout_height="wrap_content"
             android:gravity="top"
-            android:paddingTop="5dp"
+            android:paddingTop="3dp"
             android:textColor="#9A9791"
             android:textSize="14sp" />
 
-        <TextView
+        <ImageView
             android:id="@+id/widget_title_2"
             android:layout_width="0dp"
-            android:layout_height="match_parent"
+            android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:ellipsize="end"
-            android:fontFamily="@font/widget_newsreader"
-            android:gravity="top"
-            android:maxLines="2"
-            android:textColor="#ECEAE6"
-            android:textSize="18sp" />
+            android:scaleType="matrix" />
     </LinearLayout>
 
     <LinearLayout
         android:id="@+id/widget_story_3"
         android:layout_width="match_parent"
-        android:layout_height="0dp"
-        android:layout_weight="1"
-        android:gravity="center_vertical"
+        android:layout_height="wrap_content"
         android:orientation="horizontal"
-        android:visibility="invisible">
+        android:visibility="gone">
 
         <TextView
             android:id="@+id/widget_rank_3"
             android:layout_width="26dp"
-            android:layout_height="match_parent"
-            android:fontFamily="@font/widget_hanken"
+            android:layout_height="wrap_content"
             android:gravity="top"
-            android:paddingTop="5dp"
+            android:paddingTop="3dp"
             android:textColor="#9A9791"
             android:textSize="14sp" />
 
-        <TextView
+        <ImageView
             android:id="@+id/widget_title_3"
             android:layout_width="0dp"
-            android:layout_height="match_parent"
+            android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:ellipsize="end"
-            android:fontFamily="@font/widget_newsreader"
-            android:gravity="top"
-            android:maxLines="2"
-            android:textColor="#ECEAE6"
-            android:textSize="18sp" />
+            android:scaleType="matrix" />
     </LinearLayout>
 </LinearLayout>
