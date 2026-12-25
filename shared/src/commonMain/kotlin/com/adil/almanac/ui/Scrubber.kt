@@ -131,7 +131,7 @@ fun LazyListState.storyPosition(): Float {
     return story.index - FIRST_STORY_INDEX + past
 }
 
-private fun LazyListState.showStory(position: Float) {
+internal fun LazyListState.showStory(position: Float) {
     val items = layoutInfo.visibleItemsInfo
     if (position < 0f) {
         val height = items.find { it.index == DATE_INDEX }?.size ?: 0

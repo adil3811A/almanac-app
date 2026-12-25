@@ -5,6 +5,7 @@ import almanac.shared.generated.resources.body_missing
 import almanac.shared.generated.resources.close_story
 import almanac.shared.generated.resources.read_original
 import androidx.compose.animation.core.Animatable
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -22,12 +23,16 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -59,6 +64,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.flow.first
@@ -66,21 +72,51 @@ import org.jetbrains.compose.resources.stringResource
 
 /** @param body null while it is being fetched, empty if it can't be. */
 @Composable
-fun StoryOverlay(stage: StoryStage, body: (Long) -> List<String>?) {
+fun StoryOverlay(stage: StoryStage, body: (Long) -> List<String>?, onPrepare: (Long) -> Unit) {
     val story = stage.story ?: return
-    key(story.id) { Story(stage, story, body(story.id)) }
-    BackSwipe(stage.isOpen, onProgress = stage::pull, onCancel = stage::letGo, onBack = stage::close)
+    key(stage.visit) { Story(stage, story, body, onPrepare) }
+}
+
+/** Where the headline rests inside one full story, for the way back to its card. */
+private class Headline {
+    var at by mutableStateOf(Offset.Zero)
+    var text by mutableStateOf<TextLayoutResult?>(null)
+    var scroll by mutableStateOf<ScrollState?>(null)
 }
 
 @Composable
-private fun Story(stage: StoryStage, story: StoryItem, body: List<String>?) {
+private fun Story(
+    stage: StoryStage,
+    story: StoryItem,
+    body: (Long) -> List<String>?,
+    onPrepare: (Long) -> Unit,
+) {
     val progress = stage.progress
-    val scroll = rememberScrollState()
-    // Where the headline rests inside the card, and inside the full story.
+    val pages = stage.pages
+    val pager = remember {
+        PagerState(currentPage = pages.indexOfFirst { it.id == story.id }.coerceAtLeast(0)) { pages.size }
+    }
+    val settled by remember { derivedStateOf { progress.value == 1f } }
+    // Stays true, so the neighbours aren't thrown away in the first frame of closing.
+    var arrived by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        snapshotFlow { progress.value }.first { it == 1f }
+        arrived = true
+    }
+    val headlines = remember { pages.associate { it.id to Headline() } }
+    val headline = headlines[story.id]
+    // Where the headline rests inside the card.
     var small by remember { mutableStateOf(Offset.Zero) }
-    var large by remember { mutableStateOf(Offset.Zero) }
     var smallText by remember { mutableStateOf<TextLayoutResult?>(null) }
-    var largeText by remember { mutableStateOf<TextLayoutResult?>(null) }
+
+    LaunchedEffect(pager) { snapshotFlow { pager.settledPage }.collect { stage.turnTo(pages[it]) } }
+    // A swipe may still be gliding. The story that fills most of the screen is the one to close.
+    val close = {
+        stage.turnTo(pages[pager.currentPage])
+        stage.close()
+    }
+    BackSwipe(stage.isOpen, onProgress = stage::pull, onCancel = stage::letGo, onBack = close)
+
     val insets = WindowInsets.statusBars.union(WindowInsets.displayCutout).asPaddingValues()
     val top = insets.calculateTopPadding() + 8.dp
 
@@ -97,33 +133,17 @@ private fun Story(stage: StoryStage, story: StoryItem, body: List<String>?) {
             // While it closes, touches already belong to the list.
             .then(if (stage.isOpen) Modifier.pointerInput(Unit) {} else Modifier.clearAndSetSemantics {}),
     ) {
-        Column(Modifier.fillMaxSize().verticalScroll(scroll)) {
-            var column by remember { mutableStateOf<LayoutCoordinates?>(null) }
-            Column(
-                Modifier
-                    .onPlaced { column = it }
-                    .padding(start = 24.dp, end = 24.dp, top = top + 76.dp)
-                    .padding(bottom = 40.dp + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()),
-            ) {
-                BasicText(
-                    story.title,
-                    Modifier
-                        .onPlaced { title -> column?.let { large = it.localPositionOf(title, Offset.Zero) } }
-                        // On the way, the flying words stand in for it.
-                        .graphicsLayer { alpha = if (stage.hasCard && progress.value < 1f) 0f else 1f }
-                        .semantics { heading() },
-                    style = type.story,
-                    onTextLayout = { largeText = it },
-                )
-                Column(Modifier.arrives(stage)) {
-                    BasicText(
-                        story.meta, Modifier.padding(top = 16.dp), style = type.label, color = { AlmanacColors.Small },
-                    )
-                    BasicText(story.summary, Modifier.padding(top = 28.dp), style = type.opening)
-                    Body(stage, body)
-                    if (story.url.startsWith("http")) Original(story.url)
-                }
-            }
+        HorizontalPager(
+            pager,
+            Modifier.fillMaxSize(),
+            // The neighbours are laid out once the story has arrived, ready before a finger moves them.
+            beyondViewportPageCount = if (arrived) 1 else 0,
+            userScrollEnabled = settled && stage.isOpen,
+            key = { pages[it].id },
+        ) { page ->
+            val item = pages[page]
+            LaunchedEffect(item.id) { onPrepare(item.id) }
+            Page(stage, item, body(item.id), headlines.getValue(item.id), top)
         }
 
         Box(
@@ -135,7 +155,7 @@ private fun Story(stage: StoryStage, story: StoryItem, body: List<String>?) {
         ) {
             // "Listen" joins it on the right in task 9.
             GlyphButton(
-                Glyph.Down, stringResource(Res.string.close_story), stage::close,
+                Glyph.Down, stringResource(Res.string.close_story), close,
                 size = 20.dp, fill = AlmanacColors.Card,
             )
         }
@@ -145,10 +165,47 @@ private fun Story(stage: StoryStage, story: StoryItem, body: List<String>?) {
             FlyingHeadline(
                 progress = { progress.value },
                 small = { smallText },
-                large = { largeText },
+                large = { headline?.text },
                 from = { stage.card.topLeft + small },
-                to = { large - Offset(0f, scroll.value.toFloat()) },
+                to = {
+                    val scrolled = headline?.scroll?.value ?: 0
+                    (headline?.at ?: Offset.Zero) - Offset(0f, scrolled.toFloat())
+                },
             )
+        }
+    }
+}
+
+@Composable
+private fun Page(stage: StoryStage, story: StoryItem, body: List<String>?, headline: Headline, top: Dp) {
+    val scroll = rememberScrollState()
+    SideEffect { headline.scroll = scroll }
+    Column(Modifier.fillMaxSize().verticalScroll(scroll)) {
+        var column by remember { mutableStateOf<LayoutCoordinates?>(null) }
+        Column(
+            Modifier
+                .onPlaced { column = it }
+                .padding(start = 24.dp, end = 24.dp, top = top + 76.dp)
+                .padding(bottom = 40.dp + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()),
+        ) {
+            BasicText(
+                story.title,
+                Modifier
+                    .onPlaced { title -> column?.let { headline.at = it.localPositionOf(title, Offset.Zero) } }
+                    // On the way, the flying words stand in for it.
+                    .graphicsLayer { alpha = if (stage.hasCard && stage.progress.value < 1f) 0f else 1f }
+                    .semantics { heading() },
+                style = type.story,
+                onTextLayout = { headline.text = it },
+            )
+            Column(Modifier.arrives(stage)) {
+                BasicText(
+                    story.meta, Modifier.padding(top = 16.dp), style = type.label, color = { AlmanacColors.Small },
+                )
+                BasicText(story.summary, Modifier.padding(top = 28.dp), style = type.opening)
+                Body(stage, body)
+                if (story.url.startsWith("http")) Original(story.url)
+            }
         }
     }
 }

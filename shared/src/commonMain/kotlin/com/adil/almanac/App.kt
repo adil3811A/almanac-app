@@ -13,6 +13,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -113,19 +114,23 @@ private fun Reader(
 
     // A story stays open through a rotation, or when Android has closed the app in the background.
     var reading by rememberSaveable { mutableLongStateOf(NO_STORY) }
+    var visit by rememberSaveable { mutableIntStateOf(0) }
     var restored by remember { mutableStateOf(reading == NO_STORY) }
     if (!restored && state is TodayState.Ready) {
         LaunchedEffect(Unit) {
             state.stories.find { it.id == reading }?.let {
                 today.prepare(it.id)
-                stage.restore(it)
+                stage.restore(it, visit)
             }
             restored = true
         }
     }
     if (restored) {
         val open = if (stage.isOpen) stage.story?.id ?: NO_STORY else NO_STORY
-        LaunchedEffect(open) { reading = open }
+        LaunchedEffect(open, stage.visit) {
+            reading = open
+            visit = stage.visit
+        }
     }
 
     // TalkBack must not reach the screens underneath.
@@ -142,7 +147,7 @@ private fun Reader(
             onRetry = today::refresh,
         )
     }
-    StoryOverlay(stage, today::body)
+    StoryOverlay(stage, today::body, today::prepare)
     SlideOver(settingsOpen, onBack = { settingsOpen = false }, covered = pickerOpen) {
         Box(hiddenWhen(pickerOpen)) {
             SettingsScreen(

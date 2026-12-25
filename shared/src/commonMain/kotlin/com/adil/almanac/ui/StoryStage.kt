@@ -3,6 +3,7 @@ package com.adil.almanac.ui
 import androidx.compose.animation.core.Animatable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
@@ -30,12 +31,23 @@ class StoryStage(private val scope: CoroutineScope, private val onRead: (Long) -
     /** True as soon as a story is opened, false as soon as it is closed. */
     var isOpen by mutableStateOf(false)
         private set
+    /** Counts openings. Swiping to another story stays within the same one. */
+    var visit by mutableIntStateOf(0)
+        private set
+    /** The stories to swipe through. Fixed on opening, so a new edition can't move the pages. */
+    var pages by mutableStateOf<List<StoryItem>>(emptyList())
+        private set
+    /** The story last swiped to, null while the reader is still on the one that was opened. */
+    var turned by mutableStateOf<Long?>(null)
+        private set
     private var from by mutableStateOf<CardPlace?>(null)
 
     // Filled in by the list while it is laid out. Only read at the start of a movement.
     private val cards = HashMap<Long, LayoutCoordinates>()
     var list: LayoutCoordinates? = null
     var pinned: LayoutCoordinates? = null
+    /** The stories of the chosen topic, in order. */
+    var shown: List<StoryItem> = emptyList()
 
     fun placed(id: Long, card: LayoutCoordinates) {
         cards[id] = card
@@ -46,7 +58,11 @@ class StoryStage(private val scope: CoroutineScope, private val onRead: (Long) -
         val previous = item.id != story?.id
         story = item
         isOpen = true
-        if (!same) from = find(item.id)
+        if (!same) {
+            from = find(item.id)
+            visit++
+            begin(item)
+        }
         scope.launch(start = CoroutineStart.UNDISPATCHED) {
             if (previous) progress.snapTo(0f)
             try {
@@ -61,10 +77,25 @@ class StoryStage(private val scope: CoroutineScope, private val onRead: (Long) -
     }
 
     /** Brings a story back after a rotation, without the movement. */
-    fun restore(item: StoryItem) {
+    fun restore(item: StoryItem, visit: Int) {
+        this.visit = visit
+        begin(item)
         story = item
         isOpen = true
         scope.launch(start = CoroutineStart.UNDISPATCHED) { progress.snapTo(1f) }
+    }
+
+    private fun begin(item: StoryItem) {
+        pages = if (shown.any { it.id == item.id }) shown else listOf(item)
+        turned = null
+    }
+
+    /** The reader has swiped to another story. */
+    fun turnTo(item: StoryItem) {
+        if (!isOpen || item.id == story?.id) return
+        story = item
+        turned = item.id
+        onRead(item.id)
     }
 
     fun close() {

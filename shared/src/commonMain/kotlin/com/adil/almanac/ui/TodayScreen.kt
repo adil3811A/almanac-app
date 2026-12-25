@@ -33,6 +33,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
@@ -132,6 +133,20 @@ private fun Edition(
     // A finger on the list always wins over the slider.
     LaunchedEffect(list, scrubber) {
         list.interactionSource.interactions.collect { if (it is DragInteraction.Start) scrubber.letGo() }
+    }
+
+    SideEffect { stage.shown = shown }
+    // The list follows a swipe between full stories, unseen, so closing one lands on its own card.
+    val turned = stage.turned
+    LaunchedEffect(turned) {
+        val place = shown.indexOfFirst { it.id == turned }
+        if (place < 0) return@LaunchedEffect
+        scrubber.letGo()
+        openId = shown[place].id
+        // Rows take their new heights at once, so the card is in its final place straight away.
+        glide = true
+        change++
+        list.showStory(if (place == 0) -1f else place.toFloat())
     }
 
     LaunchedEffect(change) {
