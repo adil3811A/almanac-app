@@ -4,8 +4,6 @@ import almanac.shared.generated.resources.Res
 import almanac.shared.generated.resources.stories_a_day
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.gestures.detectHorizontalDragGestures
-import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
@@ -134,24 +132,25 @@ fun StoriesSlider(count: Int, onChange: (Int) -> Unit, onDone: (Int) -> Unit, mo
                     true
                 }
             }
+            .ownsEdgeSwipes()
             .pointerInput(Unit) {
-                detectTapGestures {
-                    val to = nearestStep(it.x / size.width * MAX_STORIES)
-                    move(to)
-                    done(to)
-                }
-            }
-            .pointerInput(Unit) {
+                fun at(x: Float) = nearestStep(x / size.width * MAX_STORIES)
                 var last = 0
-                detectHorizontalDragGestures(
-                    onDragStart = { last = now },
-                    onDragEnd = { done(last) },
-                    onDragCancel = { done(last) },
-                ) { finger, _ ->
-                    finger.consume()
-                    last = nearestStep(finger.position.x / size.width * MAX_STORIES)
-                    move(last)
-                }
+                detectSlide(
+                    onStart = {
+                        last = at(it.x)
+                        move(last)
+                    },
+                    onMove = {
+                        last = at(it.position.x)
+                        move(last)
+                    },
+                    onEnd = { done(last) },
+                    onTap = {
+                        move(at(it.x))
+                        done(at(it.x))
+                    },
+                )
             },
     ) {
         val width = 3.dp.toPx()
