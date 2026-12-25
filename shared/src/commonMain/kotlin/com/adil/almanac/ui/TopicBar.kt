@@ -10,7 +10,6 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
-import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -40,6 +39,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.positionChangeIgnoreConsumed
 import androidx.compose.ui.layout.boundsInParent
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -154,14 +154,11 @@ fun TopicBar(selected: Topic, onSelect: (Topic) -> Unit, modifier: Modifier = Mo
                                 // Only the highlighted name can be picked up. Dragging elsewhere scrolls the row.
                                 if (!isSelected) Modifier
                                 else Modifier.ownsEdgeSwipes().pointerInput(topic) {
-                                    detectHorizontalDragGestures(
-                                        onDragStart = { over = topic },
-                                        onDragEnd = ::drop,
-                                        onDragCancel = ::drop,
-                                    ) { change, by ->
-                                        change.consume()
-                                        drag(by)
-                                    }
+                                    detectSlide(
+                                        onStart = { over = topic },
+                                        onMove = { drag(it.positionChangeIgnoreConsumed().x) },
+                                        onEnd = ::drop,
+                                    )
                                 },
                             )
                             .selectable(isSelected, interactionSource = null, indication = null, role = Role.Tab) {

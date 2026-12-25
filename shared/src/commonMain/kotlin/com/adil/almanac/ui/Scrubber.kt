@@ -39,7 +39,9 @@ class Scrubber(private val list: LazyListState, private val scope: CoroutineScop
     var nameInDate by mutableStateOf(false)
         private set
     private var target = 0f
-    private var held = false
+    /** The finger is down. False again if something else moves the list meanwhile. */
+    var held = false
+        private set
     private var follow: Job? = null
 
     /** Where the mark is drawn. Read it while drawing, not while composing. */

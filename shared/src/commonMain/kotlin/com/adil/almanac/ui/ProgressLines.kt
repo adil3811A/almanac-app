@@ -4,8 +4,6 @@ import almanac.shared.generated.resources.Res
 import almanac.shared.generated.resources.stories_slider
 import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.gestures.detectHorizontalDragGestures
-import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.Composable
@@ -86,31 +84,27 @@ fun ProgressLines(
             }
             .pointerInput(scrubber, read.size) {
                 fun at(x: Float) = positionAt(x / size.width * (read.size - 1), shown)
-                detectTapGestures { finger ->
-                    if (shown.isNotEmpty()) {
-                        scrubber.moveTo(at(finger.x))
-                        land(scrubber.release())
-                    }
-                }
-            }
-            .pointerInput(scrubber, read.size) {
-                fun at(x: Float) = positionAt(x / size.width * (read.size - 1), shown)
                 var story = -1
-                val finish = { if (shown.isNotEmpty()) land(scrubber.release()) }
-                detectHorizontalDragGestures(
-                    onDragStart = { if (shown.isNotEmpty()) scrubber.grab(at(it.x)) },
-                    onDragEnd = finish,
-                    onDragCancel = finish,
-                ) { change, _ ->
-                    change.consume()
-                    if (shown.isEmpty()) return@detectHorizontalDragGestures
-                    val to = at(change.position.x)
-                    scrubber.moveTo(to)
-                    if (to.roundToInt() != story) {
-                        story = to.roundToInt()
-                        haptics.performHapticFeedback(HapticFeedbackType.SegmentFrequentTick)
-                    }
-                }
+                detectSlide(
+                    onStart = { if (shown.isNotEmpty()) scrubber.grab(at(it.x)) },
+                    onMove = { change ->
+                        if (scrubber.held) {
+                            val to = at(change.position.x)
+                            scrubber.moveTo(to)
+                            if (to.roundToInt() != story) {
+                                story = to.roundToInt()
+                                haptics.performHapticFeedback(HapticFeedbackType.SegmentFrequentTick)
+                            }
+                        }
+                    },
+                    onEnd = { if (scrubber.held) land(scrubber.release()) },
+                    onTap = { finger ->
+                        if (shown.isNotEmpty()) {
+                            scrubber.moveTo(at(finger.x))
+                            land(scrubber.release())
+                        }
+                    },
+                )
             },
     ) {
         val width = 2.dp.toPx()
@@ -123,14 +117,13 @@ fun ProgressLines(
             val to = if (isRead) 1f else 0f
             val away = i - mark
             val bright = if (shown.isEmpty()) 0f else exp(-away * away * 2f)
-            val swell = exp(-away * away / 14f) * lift
-            val rest = if (i % 10 == 0 || i == target.lastIndex) 16.dp.toPx() else 9.dp.toPx()
-            val calm = rest + (16.dp.toPx() - rest) * bright
-            val height = calm + (34.dp.toPx() - calm) * swell
+            // Lines near the finger rise. Their height never changes, so it can carry a meaning.
+            val rise = 14.dp.toPx() * exp(-away * away / 14f) * lift
+            val height = if (i % 10 == 0 || i == target.lastIndex) 16.dp.toPx() else 9.dp.toPx()
             val color = lerp(AlmanacColors.UnreadLine, AlmanacColors.Gold, from + (to - from) * fade.value)
             drawRoundRect(
                 color = lerp(color, AlmanacColors.Text, bright),
-                topLeft = Offset(i * gap, bottom - height),
+                topLeft = Offset(i * gap, bottom - height - rise),
                 size = Size(width, height),
                 cornerRadius = CornerRadius(width / 2),
             )
