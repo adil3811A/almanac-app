@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Almanac, home screen widget</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600&family=Newsreader:opsz,wght@6..72,400;6..72,500&display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="width: 412px; height: 915px; box-sizing: border-box; overflow: hidden; background: #3A424C; color: #ECEAE6; font-family: 'Hanken Grotesk', system-ui, sans-serif; display: flex; flex-direction: column; justify-content: space-between; padding: 112px 16px 56px">
+<div>
+<section aria-label="Almanac widget" style="padding: 18px 20px 12px; border-radius: 28px; background: #000000">
+<div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px">
+<h1 style="margin: 0; font-family: Newsreader, Georgia, serif; font-weight: 400; font-size: 24px; line-height: 28px; letter-spacing: -0.02em">25 December</h1>
+<svg aria-hidden="true" width="22" height="22" viewBox="0 0 22 22" fill="none" stroke-width="1.8" stroke-linecap="round"><path d="M3 14v4M7 9v9M15 9v9M19 14v4" stroke="#ECEAE6"></path><path d="M11 4v14" stroke="#CDAE74"></path></svg>
+</div>
+<ol style="list-style: none; margin: 0; padding: 0">
+<li><button type="button" style="display: grid; grid-template-columns: 26px minmax(0, 1fr); width: 100%; min-height: 48px; padding: 8px 0; border: 0; background: none; color: inherit; font: inherit; text-align: left">
+<span style="font-size: 14px; line-height: 24px; color: #CDAE74">1</span>
+<span style="font-family: Newsreader, Georgia, serif; font-size: 19px; line-height: 24px; letter-spacing: -0.01em; text-wrap: pretty">Northwind releases a small model that runs on your phone</span>
+</button></li>
+<li><button type="button" style="display: grid; grid-template-columns: 26px minmax(0, 1fr); width: 100%; min-height: 48px; padding: 8px 0; border: 0; background: none; color: inherit; font: inherit; text-align: left">
+<span style="font-size: 14px; line-height: 24px; color: #9A9791">2</span>
+<span style="font-family: Newsreader, Georgia, serif; font-size: 19px; line-height: 24px; letter-spacing: -0.01em; text-wrap: pretty">Halden’s assistant can now use your calendar</span>
+</button></li>
+<li><button type="button" style="display: grid; grid-template-columns: 26px minmax(0, 1fr); width: 100%; min-height: 48px; padding: 8px 0; border: 0; background: none; color: inherit; font: inherit; text-align: left">
+<span style="font-size: 14px; line-height: 24px; color: #9A9791">3</span>
+<span style="font-family: Newsreader, Georgia, serif; font-size: 19px; line-height: 24px; letter-spacing: -0.01em; text-wrap: pretty">A new test asks models to finish a full day of office work</span>
+</button></li>
+</ol>
+</section>
+<div style="display: flex; gap: 12px; margin-top: 28px">
+<button type="button" style="flex: none; width: 184px; height: 188px; box-sizing: border-box; padding: 16px 18px; border: 0; border-radius: 28px; background: #000000; color: #ECEAE6; font: inherit; text-align: left; display: flex; flex-direction: column; justify-content: space-between">
+<span style="display: flex; align-items: center; justify-content: space-between; width: 100%">
+<span style="font-family: Newsreader, Georgia, serif; font-size: 20px; line-height: 24px; letter-spacing: -0.02em">25 Dec</span>
+<svg aria-hidden="true" width="22" height="22" viewBox="0 0 22 22" fill="none" stroke-width="1.8" stroke-linecap="round"><path d="M3 14v4M7 9v9M15 9v9M19 14v4" stroke="#ECEAE6"></path><path d="M11 4v14" stroke="#CDAE74"></path></svg>
+</span>
+<span style="font-family: Newsreader, Georgia, serif; font-size: 20px; line-height: 24px; letter-spacing: -0.01em">Northwind releases a small model that runs on your phone</span>
+</button>
+<div style="display: flex; flex-direction: column; gap: 12px">
+<button type="button" style="width: 184px; height: 88px; box-sizing: border-box; padding: 0 10px 0 16px; border: 0; border-radius: 28px; background: #000000; color: #ECEAE6; font: inherit; text-align: left; display: grid; grid-template-columns: 18px minmax(0, 1fr); align-content: center">
+<span style="font-size: 14px; line-height: 20px; color: #CDAE74">1</span>
+<span style="font-family: Newsreader, Georgia, serif; font-size: 16px; line-height: 20px; letter-spacing: -0.01em">Northwind releases a small model that runs on your phone</span>
+</button>
+<button type="button" aria-label="25 December, 15 of 50 read" style="width: 86px; height: 88px; padding: 0; border: 0; border-radius: 28px; background: #000000; color: #ECEAE6; font: inherit; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px">
+<span style="font-family: Newsreader, Georgia, serif; font-size: 38px; line-height: 36px; letter-spacing: -0.02em">25</span>
+<svg aria-hidden="true" width="48" height="12" viewBox="0 0 48 12" fill="none" stroke-width="2" stroke-linecap="round"><path d="M1.5 1v10M6.5 5v6M11.5 5v6" stroke="#CDAE74"></path><path d="M16.5 5v6M21.5 5v6M26.5 5v6M31.5 5v6M36.5 5v6M41.5 5v6M46.5 1v10" stroke="#6B6964"></path></svg>
+</button>
+</div>
+</div>
+</div>
+<div aria-hidden="true" style="display: flex; justify-content: space-between; padding: 0 16px"><span style="width: 58px; height: 58px; border-radius: 29px; background: #5A6470"></span><span style="width: 58px; height: 58px; border-radius: 29px; background: #66707C"></span><span style="width: 58px; height: 58px; border-radius: 29px; background: #5A6470"></span><span style="width: 58px; height: 58px; border-radius: 29px; background: #66707C"></span></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":412,"height":915}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Almanac, breaking notification</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600&family=Newsreader:opsz,wght@6..72,400;6..72,500&display=swap">
+<style>
+body{margin:0}
+@keyframes arrive{from{transform:translateY(-28px);opacity:0}}
+@media (prefers-reduced-motion: reduce){*{animation:none!important}}
+</style>
+</helmet>
+<div style="position: relative; width: 412px; height: 915px; box-sizing: border-box; overflow: hidden; background: #000000; color: #ECEAE6; font-family: 'Hanken Grotesk', system-ui, sans-serif; padding-top: 104px">
+<div style="text-align: center">
+<p style="margin: 0; font-size: 84px; line-height: 88px; font-weight: 400; letter-spacing: -0.03em; color: #C9C6C0">3:12</p>
+<p style="margin: 8px 0 0; font-size: 16px; line-height: 24px; color: #9A9791">Friday, 25 December</p>
+</div>
+<button type="button" onClick="{{ open }}" style="position: absolute; left: 12px; top: 276px; width: 388px; box-sizing: border-box; padding: 16px; border: 0; border-radius: 26px; background: #1F1F1E; color: inherit; font: inherit; text-align: left; cursor: pointer; animation: arrive 520ms cubic-bezier(.2,.8,.2,1) 500ms backwards">
+<span style="display: flex; gap: 14px">
+<span aria-hidden="true" style="flex: none; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 18px; background: #CDAE74"><svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="#000000" stroke-width="1.8" stroke-linecap="round"><path d="M3 14v4M7 9v9M11 4v9M15 9v9M19 14v4"></path></svg></span>
+<span style="flex: 1; min-width: 0; display: flex; flex-direction: column">
+<span style="font-size: 13px; line-height: 18px; color: #A9A6A0">Almanac, now</span>
+<span style="margin-top: 3px; font-size: 16px; line-height: 22px; font-weight: 600; color: #ECEAE6; text-wrap: pretty">Northwind releases a small model that runs on your phone</span>
+<span style="margin-top: 2px; font-size: 15px; line-height: 21px; color: #C9C6C0; text-wrap: pretty">It works offline, and it’s free to download.</span>
+</span>
+</span>
+</button>
+<sc-if value="{{ mounted }}" hint-placeholder-val="{{ false }}">
+<div style="position: absolute; overflow: hidden; left: {{ o.x }}px; top: {{ o.y }}px; width: {{ o.w }}px; height: {{ o.h }}px; border-radius: {{ o.r }}px; background: {{ o.bg }}; opacity: {{ o.on }}; transition: opacity 140ms ease, left {{ dur }}ms cubic-bezier(.2,.8,.2,1), top {{ dur }}ms cubic-bezier(.2,.8,.2,1), width {{ dur }}ms cubic-bezier(.2,.8,.2,1), height {{ dur }}ms cubic-bezier(.2,.8,.2,1), border-radius {{ dur }}ms ease, background {{ dur }}ms ease">
+<div style="width: 412px; height: 915px; opacity: {{ o.fade }}; transition: opacity {{ dur }}ms ease">
+<dc-import name="Main" start="article" hint-size="412px,915px"></dc-import>
+</div>
+</div>
+</sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":412,"height":915}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { mounted: false, full: false, h: 116 }; }
+  componentWillUnmount() { clearTimeout(this.timer); }
+  renderVals() {
+    const f = this.state.full;
+    const still = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    return {
+      mounted: this.state.mounted,
+      dur: still ? 0 : 460,
+      open: (e) => {
+        this.setState({ mounted: true, h: e.currentTarget.offsetHeight });
+        this.timer = setTimeout(() => this.setState({ full: true }), 40);
+      },
+      o: { x: f ? 0 : 12, y: f ? 0 : 276, w: f ? 412 : 388, h: f ? 915 : this.state.h, r: f ? 0 : 26, bg: f ? '#000000' : '#1F1F1E', on: f ? 1 : 0, fade: f ? 1 : 0 }
+    };
+  }
+}
+</script>
+</body>
+</html>

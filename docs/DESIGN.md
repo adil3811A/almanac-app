@@ -1,0 +1,68 @@
+# Almanac: design
+
+Live, clickable version (private to Adil's account): https://claude.ai/artifact/8U9TrBqshzfcZ81q5G7aCw
+
+If you can't open it, use `screens/` for the look and `prototype/*.dc.html` for exact sizes, spacing and animation values. Those files are a design prototype and won't run by themselves in a browser. `Main` holds Today, For you, the full story and the player bar. `Onboarding`, `Picker` (interests and search), `Settings` and `Widget` hold the newer screens. `Demo` files only play the others.
+
+Every story and company name in the designs is made up. Don't ship them.
+
+### Colours
+| Use | Value |
+|---|---|
+| Background | `#000000` |
+| Card, button | `#1A1A19` |
+| Notification card | `#1F1F1E` |
+| Selected topic | `#262625` |
+| Player bar | `#2A2A28` |
+| Main text | `#ECEAE6` |
+| Summary text | `#C9C6C0` |
+| Story body text | `#BDBAB4` |
+| Read headline | `#A5A29C` |
+| Small text | `#9A9791` |
+| Rank number | `#8C8983` |
+| Unread progress line | `#454441` |
+| Gold accent | `#CDAE74` |
+
+### Type
+Newsreader for headlines and stories, Hanken Grotesk for everything else. Both are free on Google Fonts.
+
+| Use | Font | Size / line height |
+|---|---|---|
+| Date | Newsreader 400 | 40 / 44 |
+| Story title, full screen | Newsreader 400 | 34 / 39 |
+| Headline in list | Newsreader 400 | 21 / 26 |
+| Story opening | Newsreader 400 | 21 / 31 |
+| Story body | Newsreader 400 | 18 / 29 |
+| Summary | Hanken Grotesk 400 | 16 / 24 |
+| Topics | Hanken Grotesk 500 | 14 |
+| Source and time | Hanken Grotesk 400 | 13 / 18 |
+
+Screens are drawn at 412 x 915. Cards have 22 corner radius. Touch areas are at least 44; use 48 on Android.
+
+### Motion
+All movement uses 420 ms with easing `cubic-bezier(0.2, 0.8, 0.2, 1)`.
+
+- **Open a story:** the card's bounds grow to fill the screen, corners go from 22 to 0, and grey fades to black. The story fades in during the last 70% and rises 24. The list behind shrinks to 96% and dims to 40%. Closing reverses it.
+- **Switch topic:** the highlight slides to the new topic. Stories that don't match collapse, and the rest glide up.
+- **Open a summary:** the row expands. Only one is open at a time.
+- **Player bar:** slides up from the bottom.
+- **Card and story crossfade:** while opening, the story layer fades in over the card within 100 ms. While closing, it fades out over the last 45%, so the card is never empty.
+- **Rolling number:** each digit is its own column of 0 to 9 that slides to the new digit in 520 ms, with soft faded edges. Under 10, the tens column shrinks away.
+- **Onboarding steps:** crossfade with a 48 sideways slide. The widget settles into its place when added, and the sample alert drops in from above.
+- **Settings:** slides in 48 from the right.
+- The four "Plays itself" screens in the live design loop these at real speed.
+- If the phone has animations turned off, skip all of it.
+
+### Behaviour
+- The row of small lines is reading progress: one per story, and it turns gold once the story has been opened or heard.
+- The gold play button plays the chosen topic in order, starting from the top.
+- The first story's summary is open when the app starts.
+- Tapping an alert opens its story. Closing the story shows Today.
+- Onboarding step 4 asks politely first. Android's own permission box appears only after "Yes, let me know".
+- "Add the widget" uses Android's pin widget request. Some launchers don't support it, so then skip that step.
+- After onboarding the app opens on For you, or on All if no interests were chosen.
+- If alerts are turned on in Settings but blocked in Android, send the person to Android's notification settings.
+
+### Logo
+`logo/icon.svg` is the full icon. `icon-foreground.svg` is for the Android adaptive icon, on a black background. `icon-one-colour.svg` is for the themed icon and is a starting point for the small notification icon. `play-store-icon-512.png` is for the store page.
+

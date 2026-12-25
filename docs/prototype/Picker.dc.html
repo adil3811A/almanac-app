@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Almanac, choosing interests</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600&family=Newsreader:opsz,wght@6..72,400;6..72,500&display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="width: 412px; height: 915px; box-sizing: border-box; overflow: hidden; background: #000000; color: #ECEAE6; font-family: 'Hanken Grotesk', system-ui, sans-serif; display: flex; flex-direction: column; padding-top: 112px">
+<div style="padding: 0 24px 16px">
+<h1 style="margin: 0; font-family: Newsreader, Georgia, serif; font-weight: 400; font-size: 36px; line-height: 41px; letter-spacing: -0.02em; text-wrap: balance">What are you curious about?</h1>
+<div style="position: relative; margin-top: 20px; color: #A9A6A0">
+<svg aria-hidden="true" width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" style="position: absolute; left: 18px; top: 16px"><circle cx="9" cy="9" r="5.5"></circle><path d="M13.2 13.2L17 17"></path></svg>
+<input type="text" aria-label="Search companies and topics" value="{{ query }}" onChange="{{ search }}" style="width: 100%; height: 52px; box-sizing: border-box; padding: 0 52px 0 48px; border: 0; border-radius: 26px; background: #1F1F1E; color: #ECEAE6; font: 400 17px 'Hanken Grotesk', system-ui, sans-serif">
+<sc-if value="{{ blank }}" hint-placeholder-val="{{ true }}"><span aria-hidden="true" style="position: absolute; left: 48px; top: 14px; font-size: 17px; line-height: 24px; pointer-events: none">Search companies and topics</span></sc-if>
+<sc-if value="{{ searching }}" hint-placeholder-val="{{ false }}">
+<button type="button" aria-label="Clear search" onClick="{{ clear }}" style="position: absolute; right: 2px; top: 2px; display: grid; place-items: center; width: 48px; height: 48px; padding: 0; border: 0; background: none; color: #ECEAE6; cursor: pointer"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M5 5l10 10M15 5L5 15"></path></svg></button>
+</sc-if>
+</div>
+</div>
+<div style="flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: none; padding: 4px 24px 24px">
+<sc-for list="{{ groups }}" as="g" hint-placeholder-count="4">
+<section style="padding-bottom: 24px">
+<h2 style="margin: 0 0 10px; font-size: 15px; line-height: 20px; font-weight: 500; color: #9A9791">{{ g.name }}</h2>
+<div style="display: flex; flex-wrap: wrap; gap: 8px">
+<sc-for list="{{ g.items }}" as="t" hint-placeholder-count="5">
+<button type="button" aria-pressed="{{ t.on }}" onClick="{{ t.pick }}" style="height: 48px; padding: 0 18px; border: 0; border-radius: 24px; background: {{ t.bg }}; color: {{ t.color }}; font: 500 16px 'Hanken Grotesk', system-ui, sans-serif; cursor: pointer; transition: background 220ms ease, color 220ms ease">{{ t.name }}</button>
+</sc-for>
+<sc-if value="{{ g.more }}" hint-placeholder-val="{{ false }}">
+<button type="button" onClick="{{ showAll }}" style="height: 48px; padding: 0 12px 0 4px; border: 0; background: none; color: #CDAE74; font: 500 16px 'Hanken Grotesk', system-ui, sans-serif; cursor: pointer">See all</button>
+</sc-if>
+</div>
+</section>
+</sc-for>
+<sc-if value="{{ none }}" hint-placeholder-val="{{ false }}">
+<p style="margin: 8px 0 0; font-size: 17px; line-height: 26px; color: #A9A6A0">Nothing by that name yet. Try a company, a product or a topic.</p>
+</sc-if>
+</div>
+<div style="padding: 12px 24px 40px">
+<button type="button" onClick="{{ done }}" style="width: 100%; height: 56px; border: 0; border-radius: 28px; background: #CDAE74; color: #000000; font: 600 17px 'Hanken Grotesk', system-ui, sans-serif; cursor: pointer">{{ action }}</button>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"picked":{"editor":null},"onToggle":{"editor":null},"onDone":{"editor":null},"action":{"editor":null},"query":{"editor":null},"$preview":{"width":412,"height":915}}'>
+const GROUPS = [
+  ['Companies', ['OpenAI', 'Anthropic', 'Google', 'Meta', 'Microsoft', 'Hugging Face', 'NVIDIA', 'Mistral', 'DeepSeek', 'xAI', 'Apple', 'Amazon']],
+  ['Models', ['New models', 'Open models', 'On your phone', 'Voice']],
+  ['Using AI', ['Coding', 'Assistants', 'Office work', 'Prices']],
+  ['Science', ['Research', 'Benchmarks', 'Robots']]
+];
+// Other words people may type for each choice.
+const WORDS = {
+  'OpenAI': 'chatgpt gpt sora codex dall-e', 'Anthropic': 'claude', 'Google': 'gemini deepmind gemma veo', 'Meta': 'llama facebook',
+  'Microsoft': 'copilot azure windows', 'Hugging Face': 'huggingface transformers', 'NVIDIA': 'gpu chips cuda', 'Mistral': 'le chat', 'DeepSeek': 'deep seek', 'xAI': 'grok',
+  'Apple': 'siri iphone', 'Amazon': 'alexa aws nova', 'New models': 'launch release', 'Open models': 'open source weights free', 'On your phone': 'mobile offline android device',
+  'Voice': 'speech audio talk', 'Coding': 'code programming developer', 'Assistants': 'agents chatbot chat', 'Office work': 'job email documents productivity',
+  'Prices': 'cost cheap api', 'Research': 'papers science study', 'Benchmarks': 'tests scores compare', 'Robots': 'robotics machine'
+};
+const plain = (s) => s.toLowerCase().replace(/[^a-z0-9 ]/g, '');
+// True when a and b differ by at most one letter.
+function near(a, b) {
+  if (Math.abs(a.length - b.length) > 1) return false;
+  let i = 0; while (i < a.length && a[i] === b[i]) i++;
+  const x = a.slice(i), y = b.slice(i);
+  return x.slice(1) === y.slice(1) || x.slice(1) === y || x === y.slice(1);
+}
+function hit(name, q) {
+  if (plain(name).startsWith(q)) return true;
+  return plain(name + ' ' + WORDS[name]).split(' ').some((w) => w.startsWith(q) || (q.length > 3 && near(w, q)));
+}
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { query: props.query ?? 'chatgpt', all: false, picked: ['OpenAI', 'Coding'] };
+  }
+  renderVals() {
+    const p = this.props, picked = p.picked ?? this.state.picked, q = plain(this.state.query).trim();
+    const flip = p.onToggle ?? ((name) => this.setState({ picked: picked.includes(name) ? picked.filter((x) => x !== name) : [...picked, name] }));
+    const item = (name) => {
+      const on = picked.includes(name);
+      return { name, on, bg: on ? '#CDAE74' : '#1F1F1E', color: on ? '#000000' : '#ECEAE6', pick: () => flip(name) };
+    };
+    const groups = GROUPS.map(([name, names]) => {
+      const found = q ? names.filter((n) => hit(n, q)) : names;
+      const short = !q && !this.state.all && name === 'Companies';
+      const shown = short ? found.filter((n, i) => i < 6 || picked.includes(n)) : found;
+      return { name, items: shown.map(item), more: shown.length < found.length };
+    }).filter((g) => g.items.length);
+    return {
+      query: this.state.query, searching: this.state.query !== '', blank: this.state.query === '', groups, none: groups.length === 0,
+      search: (e) => this.setState({ query: e.target.value }), clear: () => this.setState({ query: '' }), showAll: () => this.setState({ all: true }),
+      done: p.onDone ?? (() => {}), action: p.action ?? (picked.length ? 'Make my tab' : 'Skip for now')
+    };
+  }
+}
+</script>
+</body>
+</html>

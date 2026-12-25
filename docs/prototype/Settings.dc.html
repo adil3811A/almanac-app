@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Almanac, settings</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600&family=Newsreader:opsz,wght@6..72,400;6..72,500&display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="position: relative; width: 412px; height: 915px; box-sizing: border-box; overflow: hidden; background: #000000; color: #ECEAE6; font-family: 'Hanken Grotesk', system-ui, sans-serif">
+<div style="height: 100%; box-sizing: border-box; display: flex; flex-direction: column; padding: 48px 24px 40px">
+<button type="button" aria-label="Back" onClick="{{ close }}" style="display: grid; place-items: center; width: 48px; height: 48px; margin-left: -12px; padding: 0; border: 0; background: none; color: #ECEAE6; cursor: pointer"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5l-5 5 5 5"></path></svg></button>
+<h1 style="margin: 12px 0 20px; font-family: Newsreader, Georgia, serif; font-weight: 400; font-size: 40px; line-height: 44px; letter-spacing: -0.02em">Settings</h1>
+<div style="display: flex; align-items: center; gap: 20px; padding: 18px 0">
+<div style="flex: 1">
+<p style="margin: 0; font-size: 18px; line-height: 26px">Breaking news alerts</p>
+<p style="margin: 2px 0 0; font-size: 15px; line-height: 22px; color: #9A9791">One a day at most, never at night</p>
+</div>
+<button type="button" role="switch" aria-label="Breaking news alerts" aria-checked="{{ alerts }}" onClick="{{ flipAlerts }}" style="position: relative; flex: none; width: 56px; height: 48px; padding: 0; border: 0; background: none; cursor: pointer">
+<span aria-hidden="true" style="position: absolute; left: 0; top: 8px; width: 56px; height: 32px; border-radius: 16px; background: {{ track }}; transition: background 260ms ease"></span>
+<span aria-hidden="true" style="position: absolute; left: 4px; top: 12px; width: 24px; height: 24px; border-radius: 12px; background: {{ knob }}; transform: translateX({{ knobX }}px); transition: transform 260ms cubic-bezier(.2,.8,.2,1), background 260ms ease"></span>
+</button>
+</div>
+<hr style="height: 1px; margin: 0; border: 0; background: #262625">
+<div style="padding: 18px 0 14px">
+<div style="display: flex; align-items: center; justify-content: space-between">
+<p style="margin: 0; font-size: 18px; line-height: 26px">Stories a day</p>
+<div aria-hidden="true" style="display: flex; font-family: Newsreader, Georgia, serif; font-size: 30px; line-height: 1.2em; font-variant-numeric: lining-nums tabular-nums">
+<span style="display: block; width: {{ tensW }}em; height: 1.2em; overflow: hidden; opacity: {{ tensO }}; transition: width {{ rollDur }}ms cubic-bezier(.2,.8,.2,1), opacity {{ rollDur }}ms ease; mask-image: linear-gradient(transparent, #000 9%, #000 91%, transparent)"><span style="display: block; width: 0.6em; transform: translateY({{ tensY }}em); transition: transform {{ rollDur }}ms cubic-bezier(.2,.8,.2,1)"><sc-for list="{{ digits }}" as="d" hint-placeholder-count="10"><span style="display: block; height: 1.2em; text-align: center">{{ d }}</span></sc-for></span></span>
+<span style="display: block; width: 0.6em; height: 1.2em; overflow: hidden; opacity: 1; transition: width {{ rollDur }}ms cubic-bezier(.2,.8,.2,1), opacity {{ rollDur }}ms ease; mask-image: linear-gradient(transparent, #000 9%, #000 91%, transparent)"><span style="display: block; width: 0.6em; transform: translateY({{ onesY }}em); transition: transform {{ rollDur }}ms cubic-bezier(.2,.8,.2,1)"><sc-for list="{{ digits }}" as="d" hint-placeholder-count="10"><span style="display: block; height: 1.2em; text-align: center">{{ d }}</span></sc-for></span></span>
+</div>
+</div>
+<div style="position: relative; height: 64px">
+<div aria-hidden="true" style="position: absolute; inset: 0; display: flex; justify-content: space-between; align-items: center">
+<sc-for list="{{ ruler }}" as="t" hint-placeholder-count="50"><span style="width: 3px; border-radius: 1.5px; height: {{ t.h }}px; background: {{ t.c }}; transition: height 200ms cubic-bezier(.2,.8,.2,1), background 200ms ease"></span></sc-for>
+</div>
+<input type="range" aria-label="Stories a day" min="5" max="50" step="5" value="{{ count }}" onChange="{{ setCount }}" style="position: absolute; inset: 0; width: 100%; height: 64px; margin: 0; opacity: 0; cursor: pointer; touch-action: pan-y">
+</div>
+</div>
+<hr style="height: 1px; margin: 0; border: 0; background: #262625">
+<button type="button" onClick="{{ openPicker }}" style="display: flex; align-items: center; gap: 16px; width: 100%; padding: 18px 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer">
+<span style="flex: 1; min-width: 0"><span style="display: block; font-size: 18px; line-height: 26px">Interests</span><span style="display: block; margin-top: 2px; font-size: 15px; line-height: 22px; color: #9A9791">{{ summary }}</span></span>
+<svg aria-hidden="true" width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="#9A9791" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5l5 5-5 5"></path></svg>
+</button>
+<p style="margin: auto 0 0; font-size: 15px; line-height: 22px; color: #9A9791">No account needed. Your interests and what you read stay on this phone.</p>
+</div>
+<sc-if value="{{ mounted }}" hint-placeholder-val="{{ false }}">
+<div style="position: absolute; inset: 0; opacity: {{ pickO }}; transform: translateX({{ pickX }}px); transition: opacity {{ dur }}ms ease, transform {{ dur }}ms cubic-bezier(.2,.8,.2,1)">
+<dc-import name="Picker" query="" action="Done" picked="{{ picked }}" on-toggle="{{ toggle }}" on-done="{{ closePicker }}" hint-size="412px,915px"></dc-import>
+</div>
+</sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"alerts":{"editor":null},"onAlerts":{"editor":null},"count":{"editor":null},"onCount":{"editor":null},"picked":{"editor":null},"onToggle":{"editor":null},"onClose":{"editor":null},"$preview":{"width":412,"height":915}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { alerts: true, count: 20, picked: ['OpenAI', 'Coding', 'Open models'], mounted: false, shown: false };
+  }
+  componentWillUnmount() { clearTimeout(this.timer); }
+  renderVals() {
+    const p = this.props, s = this.state;
+    const alerts = p.alerts ?? s.alerts, count = Number(p.count ?? s.count), picked = p.picked ?? s.picked;
+    const dur = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 420;
+    const setAlerts = p.onAlerts ?? ((v) => this.setState({ alerts: v }));
+    const setCount = p.onCount ?? ((v) => this.setState({ count: v }));
+    const names = picked.slice(0, 3).join(', ');
+    return {
+      digits: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9], rollDur: dur ? 520 : 0, tensY: -1.2 * Math.floor(count / 10), onesY: -1.2 * (count % 10), tensW: count > 9 ? 0.6 : 0, tensO: count > 9 ? 1 : 0,
+      dur, alerts, count, picked,
+      close: p.onClose ?? (() => {}),
+      flipAlerts: () => setAlerts(!alerts),
+      track: alerts ? '#CDAE74' : '#3A3936', knob: alerts ? '#000000' : '#A9A6A0', knobX: alerts ? 24 : 0,
+      setCount: (e) => setCount(Number(e.target.value)),
+      ruler: Array.from({ length: 50 }, (_, i) => ({ h: i + 1 === count ? 52 : i < count ? 28 : 16, c: i < count ? '#CDAE74' : '#5A5955' })),
+      summary: picked.length > 3 ? names + ' and ' + (picked.length - 3) + ' more' : names || 'None yet',
+      toggle: p.onToggle ?? ((n) => this.setState({ picked: picked.includes(n) ? picked.filter((x) => x !== n) : [...picked, n] })),
+      mounted: s.mounted, pickO: s.shown ? 1 : 0, pickX: s.shown || !dur ? 0 : 48,
+      openPicker: () => { clearTimeout(this.timer); this.setState({ mounted: true }); this.timer = setTimeout(() => this.setState({ shown: true }), 30); },
+      closePicker: () => { clearTimeout(this.timer); this.setState({ shown: false }); this.timer = setTimeout(() => this.setState({ mounted: false }), dur); }
+    };
+  }
+}
+</script>
+</body>
+</html>

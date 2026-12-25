@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Almanac animation, opening a story</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div ref="{{ rootRef }}" style="position: relative; width: 412px; height: 915px; overflow: hidden; background: #000000">
+<div style="position: absolute; inset: 0; opacity: {{ stageO }}; transition: opacity 300ms ease">
+<sc-if value="{{ isMain }}" hint-placeholder-val="{{ true }}"><dc-import name="Main" count="20" hint-size="412px,915px"></dc-import></sc-if>
+<sc-if value="{{ isOnboarding }}" hint-placeholder-val="{{ false }}"><dc-import name="Onboarding" hint-size="412px,915px"></dc-import></sc-if>
+<sc-if value="{{ isAlert }}" hint-placeholder-val="{{ false }}"><dc-import name="Notification" hint-size="412px,915px"></dc-import></sc-if>
+</div>
+<span aria-hidden="true" style="position: absolute; z-index: 20; left: 0; top: 0; width: 48px; height: 48px; margin: -24px 0 0 -24px; border-radius: 24px; background: rgba(236,234,230,0.42); box-shadow: 0 0 0 1px rgba(0,0,0,0.35); pointer-events: none; opacity: {{ dot.o }}; transform: translate({{ dot.x }}px, {{ dot.y }}px) scale({{ dot.s }}); transition: opacity 180ms ease"></span>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"scene":{"editor":null},"$preview":{"width":412,"height":915}}'>
+// Plays a screen by itself: a dot shows each tap, then the real button is pressed.
+const step = (n) => 'section[aria-label="Step ' + n + ' of 4"] button';
+const SCENES = {
+  story: ['main', [[1100, '[data-card] > button', 1], [1500, '[data-card]:has(button[aria-expanded="true"]) button', 1], [2800, 'section[aria-label="Full story"] button', 0], [1600]]],
+  topics: ['main', [[1100, 'nav button', 3], [1700, 'nav button', 2], [1700, 'nav button', 1], [1700, 'nav button', 0], [1300]]],
+  onboarding: ['onboarding', [[1100, 'slide'], [900, step(1), 0], [1200, step(2), 'OpenAI'], [500, step(2), 'Coding'], [500, step(2), 'Open models'], [900, step(2), 'Make my tab'], [1500, step(3), 0], [2500, step(4), 0], [1100, '[role="dialog"] button', 0], [2600]]],
+  alert: ['alert', [[2000, 'button', 0], [2800, 'section[aria-label="Full story"] button', 0], [1800]]]
+};
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { live: true, fade: 1, dot: { x: 206, y: 457, s: 1, o: 0 } };
+    this.rootRef = (el) => { this.root = el; };
+  }
+  componentDidMount() {
+    this.quiet = matchMedia('(prefers-reduced-motion: reduce)');
+    this.onQuiet = () => { this.run = null; if (!this.quiet.matches) this.play(); };
+    this.quiet.addEventListener('change', this.onQuiet);
+    this.onQuiet();
+  }
+  componentWillUnmount() { this.run = null; this.quiet.removeEventListener('change', this.onQuiet); }
+  async play() {
+    const run = this.run = {};
+    const wait = (ms) => new Promise((ok) => setTimeout(ok, ms));
+    const steps = SCENES[this.props.scene ?? 'story'][1];
+    while (this.run === run) {
+      for (const [ms, find, which] of steps) {
+        await wait(ms);
+        if (this.run !== run) return;
+        if (!find) continue;
+        if (find === 'slide') { await this.slide(wait); continue; }
+        const all = [...this.root.querySelectorAll(find)];
+        const el = typeof which === 'string' ? all.find((b) => b.textContent.trim() === which) : all[which];
+        if (!el) continue;
+        this.aim(el);
+        await wait(340);
+        if (this.run !== run) return;
+        this.setState((s) => ({ dot: { ...s.dot, s: 0.8 } }));
+        this.press(el, 'onClick', { currentTarget: el, target: el });
+        await wait(160);
+        this.setState((s) => ({ dot: { ...s.dot, o: 0 } }));
+      }
+      if (this.run !== run) return;
+      this.setState({ fade: 0 }); await wait(320);
+      this.setState({ live: false }); await wait(60);
+      if (this.run !== run) return;
+      this.setState({ live: true, fade: 1 });
+    }
+  }
+  // Calls the button's own handler, so it also works while the phone is selected on the canvas.
+  press(el, name, event) {
+    const key = Object.keys(el).find((k) => k.startsWith('__reactProps'));
+    if (key && el[key][name]) el[key][name](event);
+    else if (name === 'onClick') el.click();
+  }
+  aim(el, part) {
+    const r = this.root.getBoundingClientRect(), b = el.getBoundingClientRect(), k = this.root.offsetWidth / r.width;
+    this.setState({ dot: { x: (b.left - r.left + b.width * (part ?? 0.5)) * k, y: (b.top - r.top + b.height / 2) * k, s: 1, o: 1 } });
+  }
+  async slide(wait) {
+    const el = this.root.querySelector('input[type="range"]');
+    if (!el) return;
+    for (const v of [20, 25, 30, 40, 50, 35, 5, 30]) {
+      this.aim(el, v / 50 - 0.01);
+      this.press(el, 'onChange', { target: { value: String(v) } });
+      await wait(v === 20 ? 350 : 420);
+    }
+    this.setState((s) => ({ dot: { ...s.dot, o: 0 } }));
+  }
+  renderVals() {
+    const s = this.state, screen = SCENES[this.props.scene ?? 'story'][0];
+    return { rootRef: this.rootRef, stageO: s.fade, dot: s.dot, isMain: s.live && screen === 'main', isOnboarding: s.live && screen === 'onboarding', isAlert: s.live && screen === 'alert' };
+  }
+}
+</script>
+</body>
+</html>

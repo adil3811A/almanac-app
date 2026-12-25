@@ -1,0 +1,252 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Almanac, today</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600&family=Newsreader:opsz,wght@6..72,400;6..72,500&display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div data-root style="position: relative; width: 412px; height: 915px; overflow: hidden; background: #000000; color: #ECEAE6; font-family: 'Hanken Grotesk', system-ui, sans-serif; -webkit-font-smoothing: antialiased">
+<div style="position: absolute; inset: 0; overflow-y: auto; scrollbar-width: none; transform: scale({{ feedScale }}); opacity: {{ feedOpacity }}; transition: transform {{ dur }}ms cubic-bezier(.2,.8,.2,1), opacity {{ dur }}ms ease">
+<header style="padding: 60px 20px 16px">
+<div style="display: flex; align-items: center; justify-content: space-between">
+<h1 style="margin: 0; font-family: Newsreader, Georgia, serif; font-weight: 400; font-size: 40px; line-height: 44px; letter-spacing: -0.02em">25 December</h1>
+<div style="display: flex; gap: 4px">
+<button type="button" aria-label="Settings" onClick="{{ openSettings }}" style="display: grid; place-items: center; width: 48px; height: 48px; padding: 0; border: 0; background: none; color: #A9A6A0; cursor: pointer">
+<svg aria-hidden="true" width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M3 7h8M17 7h2M3 15h2M11 15h8"></path><circle cx="14" cy="7" r="2.6"></circle><circle cx="8" cy="15" r="2.6"></circle></svg>
+</button>
+<button type="button" aria-label="{{ playLabel }}" onClick="{{ playAll }}" style="display: grid; place-items: center; width: 48px; height: 48px; padding: 0; border: 0; border-radius: 24px; background: #CDAE74; color: #000000; cursor: pointer">
+<svg aria-hidden="true" width="20" height="20" viewBox="0 0 20 20" fill="currentColor"><path d="{{ playIcon }}"></path></svg>
+</button>
+</div>
+</div>
+<div aria-hidden="true" style="display: flex; justify-content: space-between; align-items: flex-end; height: 16px; margin-top: 22px">
+<sc-for list="{{ ticks }}" as="t" hint-placeholder-count="50">
+<span style="width: 2px; border-radius: 1px; height: {{ t.h }}px; background: {{ t.color }}; transition: background {{ dur }}ms ease"></span>
+</sc-for>
+</div>
+<p style="margin: 10px 0 0; font-size: 14px; line-height: 20px; color: #9A9791">{{ readCount }} of {{ total }} read</p>
+</header>
+<nav aria-label="Topics" style="position: sticky; top: 0; z-index: 2; background: #000000; padding: 8px 14px 12px; overflow-x: auto; scrollbar-width: none">
+<div style="position: relative; display: flex">
+<span aria-hidden="true" style="position: absolute; top: 4px; height: 36px; left: 0; width: {{ pillW }}px; transform: translateX({{ pillX }}px); border-radius: 18px; background: #262625; transition: transform {{ dur }}ms cubic-bezier(.2,.8,.2,1), width {{ dur }}ms cubic-bezier(.2,.8,.2,1)"></span>
+<sc-for list="{{ topics }}" as="c" hint-placeholder-count="5">
+<button type="button" aria-pressed="{{ c.on }}" onClick="{{ c.pick }}" style="position: relative; flex: none; width: {{ c.w }}px; height: 44px; padding: 0; border: 0; background: none; font: 500 14px 'Hanken Grotesk', system-ui, sans-serif; color: {{ c.color }}; cursor: pointer; transition: color {{ dur }}ms ease">{{ c.name }}</button>
+</sc-for>
+</div>
+</nav>
+<main style="padding: 0 8px 120px">
+<sc-for list="{{ stories }}" as="s" hint-placeholder-count="6">
+<div style="display: grid; grid-template-rows: {{ s.showRows }}; opacity: {{ s.showOpacity }}; visibility: {{ s.showVis }}; transition: grid-template-rows {{ dur }}ms cubic-bezier(.2,.8,.2,1), opacity {{ dur }}ms ease, visibility {{ dur }}ms">
+<div style="overflow: hidden; min-height: 0">
+<article data-card style="margin: 2px 0; border-radius: 22px; background: {{ s.bg }}; transition: background {{ dur }}ms ease">
+<button type="button" aria-expanded="{{ s.isOpen }}" onClick="{{ s.toggle }}" style="display: grid; grid-template-columns: 34px minmax(0, 1fr); width: 100%; padding: 16px 16px 16px 12px; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer">
+<span style="font-size: 14px; line-height: 26px; font-variant-numeric: tabular-nums; color: {{ s.rankColor }}">{{ s.rank }}</span>
+<span style="display: flex; flex-direction: column; gap: 6px">
+<span style="font-family: Newsreader, Georgia, serif; font-size: 21px; line-height: 26px; letter-spacing: -0.01em; color: {{ s.titleColor }}; text-wrap: pretty">{{ s.title }}</span>
+<span style="font-size: 13px; line-height: 18px; color: #9A9791">{{ s.source }}, {{ s.time }}</span>
+</span>
+</button>
+<div style="display: grid; grid-template-rows: {{ s.openRows }}; opacity: {{ s.openOpacity }}; visibility: {{ s.openVis }}; transition: grid-template-rows {{ dur }}ms cubic-bezier(.2,.8,.2,1), opacity {{ dur }}ms ease, visibility {{ dur }}ms">
+<div style="overflow: hidden; min-height: 0">
+<button type="button" onClick="{{ s.expand }}" style="display: flex; flex-direction: column; gap: 12px; width: 100%; padding: 0 20px 18px 46px; border: 0; background: none; color: #C9C6C0; font: 400 16px/24px 'Hanken Grotesk', system-ui, sans-serif; text-align: left; cursor: pointer">
+<span>{{ s.summary }}</span>
+<span style="font-size: 14px; line-height: 20px; font-weight: 500; color: #CDAE74">Full story</span>
+</button>
+</div>
+</div>
+</article>
+</div>
+</div>
+</sc-for>
+<sc-if value="{{ quiet }}" hint-placeholder-val="{{ false }}">
+<p style="margin: 28px 12px 0; font-family: Newsreader, Georgia, serif; font-size: 21px; line-height: 29px; color: #C9C6C0">Nothing in your interests today. The big stories are still under All.</p>
+</sc-if>
+<p style="margin: 24px 12px 0; font-size: 13px; line-height: 18px; color: #8C8983">Sample stories, {{ sample }} of {{ total }} shown</p>
+</main>
+</div>
+<sc-if value="{{ hasArticle }}" hint-placeholder-val="{{ false }}">
+<section aria-label="Full story" style="position: absolute; z-index: 5; overflow: hidden; left: {{ o.x }}px; top: {{ o.y }}px; width: {{ o.w }}px; height: {{ o.h }}px; border-radius: {{ o.r }}px; background: {{ o.bg }}; opacity: {{ o.on }}; transition: opacity {{ o.onDur }}ms ease {{ o.onDelay }}ms, left {{ dur }}ms cubic-bezier(.2,.8,.2,1), top {{ dur }}ms cubic-bezier(.2,.8,.2,1), width {{ dur }}ms cubic-bezier(.2,.8,.2,1), height {{ dur }}ms cubic-bezier(.2,.8,.2,1), border-radius {{ dur }}ms ease, background {{ dur }}ms ease">
+<div style="width: 412px; height: 915px; overflow-y: auto; scrollbar-width: none; opacity: {{ o.fade }}; transform: translateY({{ o.shift }}px); transition: opacity {{ o.fadeDur }}ms ease {{ o.fadeDelay }}ms, transform {{ dur }}ms cubic-bezier(.2,.8,.2,1)">
+<div style="position: sticky; top: 0; display: flex; justify-content: space-between; padding: 48px 12px 8px; background: #000000">
+<button type="button" aria-label="Close story" onClick="{{ close }}" style="display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 22px; background: #1A1A19; color: #ECEAE6; cursor: pointer">
+<svg aria-hidden="true" width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 8l5 5 5-5"></path></svg>
+</button>
+<button type="button" onClick="{{ playStory }}" style="display: flex; align-items: center; gap: 8px; height: 44px; padding: 0 18px 0 14px; border: 0; border-radius: 22px; background: #1A1A19; color: #CDAE74; font: 500 15px 'Hanken Grotesk', system-ui, sans-serif; cursor: pointer">
+<svg aria-hidden="true" width="18" height="18" viewBox="0 0 20 20" fill="currentColor"><path d="{{ storyIcon }}"></path></svg>{{ storyLabel }}
+</button>
+</div>
+<div style="padding: 20px 24px 128px">
+<h2 style="margin: 0; font-family: Newsreader, Georgia, serif; font-weight: 400; font-size: 34px; line-height: 39px; letter-spacing: -0.02em; text-wrap: balance">{{ a.title }}</h2>
+<p style="margin: 16px 0 0; font-size: 14px; line-height: 20px; color: #9A9791">{{ a.source }}, {{ a.time }}</p>
+<p style="margin: 28px 0 0; font-family: Newsreader, Georgia, serif; font-size: 21px; line-height: 31px; color: #ECEAE6">{{ a.summary }}</p>
+<sc-for list="{{ a.body }}" as="p" hint-placeholder-count="2">
+<p style="margin: 20px 0 0; font-family: Newsreader, Georgia, serif; font-size: 18px; line-height: 29px; color: #BDBAB4">{{ p }}</p>
+</sc-for>
+<a href="https://example.com" style="display: flex; align-items: center; justify-content: space-between; margin-top: 36px; min-height: 56px; padding: 0 20px; border-radius: 18px; background: #1A1A19; color: #CDAE74; font-size: 16px; font-weight: 500; text-decoration: none">Read the original
+<svg aria-hidden="true" width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 13l8-8M6.5 5H13v6.5"></path></svg>
+</a>
+</div>
+</div>
+</section>
+</sc-if>
+<div role="group" aria-label="Now playing" style="position: absolute; z-index: 6; left: 8px; right: 8px; bottom: 16px; height: 68px; box-sizing: border-box; overflow: hidden; display: flex; align-items: center; padding: 0 8px 0 18px; border-radius: 22px; background: #2A2A28; box-shadow: 0 16px 0 8px #000000; transform: translateY({{ barY }}px); visibility: {{ barVis }}; transition: transform {{ dur }}ms cubic-bezier(.2,.8,.2,1), visibility {{ dur }}ms">
+<div style="flex: 1; min-width: 0">
+<p style="margin: 0; font-family: Newsreader, Georgia, serif; font-size: 17px; line-height: 22px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{ now.title }}</p>
+<p style="margin: 2px 0 0; font-size: 13px; line-height: 18px; color: #A9A6A0">{{ now.source }}</p>
+</div>
+<button type="button" aria-label="{{ playLabel }}" onClick="{{ toggle }}" style="display: grid; place-items: center; flex: none; width: 48px; height: 48px; padding: 0; border: 0; background: none; color: #ECEAE6; cursor: pointer">
+<svg aria-hidden="true" width="22" height="22" viewBox="0 0 20 20" fill="currentColor"><path d="{{ playIcon }}"></path></svg>
+</button>
+<button type="button" aria-label="Next story" onClick="{{ next }}" style="display: grid; place-items: center; flex: none; width: 48px; height: 48px; padding: 0; border: 0; background: none; color: #ECEAE6; cursor: pointer">
+<svg aria-hidden="true" width="22" height="22" viewBox="0 0 20 20" fill="currentColor"><path d="M4 4l9 6-9 6zM14 4h2v12h-2z"></path></svg>
+</button>
+<span aria-hidden="true" style="position: absolute; left: 0; bottom: 0; width: 100%; height: 2px; background: #CDAE74; transform-origin: left; transform: scaleX({{ progress }})"></span>
+</div>
+<sc-if value="{{ hasSettings }}" hint-placeholder-val="{{ false }}">
+<div style="position: absolute; z-index: 8; inset: 0; opacity: {{ setO }}; transform: translateX({{ setX }}px); transition: opacity {{ dur }}ms ease, transform {{ dur }}ms cubic-bezier(.2,.8,.2,1)">
+<dc-import name="Settings" alerts="{{ alerts }}" on-alerts="{{ setAlerts }}" count="{{ total }}" on-count="{{ setCount }}" picked="{{ picks }}" on-toggle="{{ togglePick }}" on-close="{{ closeSettings }}" hint-size="412px,915px"></dc-import>
+</div>
+</sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"speed":{"editor":"range","default":420,"min":200,"max":900,"step":20,"unit":"ms"},"start":{"editor":null,"default":""},"interests":{"editor":null},"count":{"editor":null},"alerts":{"editor":null},"$preview":{"width":412,"height":915}}'>
+// Made-up sample stories. Real company names in tags only stand in, so For you has something to show.
+const STORIES = [
+  { tags: ['Google', 'New models', 'On your phone', 'Open models'], t: 'Models', title: 'Northwind releases a small model that runs on your phone', source: 'Northwind blog', time: '2h ago', summary: 'It works fully offline and handles text and photos. The weights are free to download.', body: ['The model is built for phones first. Everything happens on the device, so nothing you type or photograph has to leave it.', 'Developers can add it to an Android or iOS app today. Northwind says a larger version for laptops will follow.'] },
+  { tags: ['OpenAI', 'Assistants', 'Office work'], t: 'Tools', title: 'Halden’s assistant can now use your calendar', source: 'Halden changelog', time: '4h ago', summary: 'Ask it to find a free hour and it books the slot. You approve each change before it is saved.', body: ['The feature is off by default. Once you connect a calendar, the assistant can read events and suggest changes, but it cannot save anything without a tap from you.', 'It is rolling out to paid plans first.'] },
+  { tags: ['Benchmarks', 'Office work'], t: 'Benchmarks', title: 'A new test asks models to finish a full day of office work', source: 'Open Eval Group', time: '5h ago', summary: 'No model passes yet. Most lose track of the goal after the first few hours.', body: ['Each task takes a person about a working day: reading files, writing to colleagues and fixing mistakes along the way.', 'The tasks and scoring code are public, so anyone can run the test.'] },
+  { tags: ['Anthropic', 'Research'], t: 'Research', title: 'Why models forget the middle of long documents', source: 'Lumen Lab', time: '6h ago', summary: 'A simple change to training order fixes most of the problem, with no extra cost to run.', body: ['Models tend to remember the start and end of a long text better than its middle. The team traced this to the order in which training examples are shown.', 'Shuffling where the key facts appear made the gap almost vanish.'] },
+  { tags: ['Anthropic', 'Coding'], t: 'Tools', title: 'Kestrel’s code editor now reviews its own changes', source: 'Kestrel blog', time: '7h ago', summary: 'A second pass looks for bugs before you see the result.', body: ['The review runs after every edit and shows only what it could not fix by itself.', 'You can turn it off for each project.'] },
+  { tags: ['OpenAI', 'Prices', 'New models'], t: 'Models', title: 'Halden cuts the price of its fastest model', source: 'Halden blog', time: '9h ago', summary: 'The same model now costs less per request. Existing apps get the new price automatically.', body: ['There is nothing to change in your code. The lower price applies from today.', 'Older versions keep their current price until they are retired.'] },
+  { tags: ['Google', 'NVIDIA', 'Robots', 'Research'], t: 'Research', title: 'Teaching a robot to fold clothes from video alone', source: 'Lumen Lab', time: '10h ago', summary: 'The robot watched people fold laundry, then copied them without any extra lessons.', body: ['Earlier systems needed someone to guide the robot arm by hand. This one learned from ordinary recordings.', 'It still struggles with fitted sheets.'] },
+  { tags: ['Meta', 'Hugging Face', 'DeepSeek', 'Mistral', 'Open models', 'Benchmarks'], t: 'Benchmarks', title: 'Open models close the gap on maths', source: 'Open Eval Group', time: '12h ago', summary: 'The best free model now sits just behind the best paid one on the group’s maths test.', body: ['The group reran every model on questions written this month, so none could have been seen in training.', 'Coding and writing results are due next.'] },
+  { tags: ['Microsoft', 'Apple', 'Assistants', 'On your phone'], t: 'Tools', title: 'Search your own notes by describing them', source: 'Fieldbook changelog', time: '14h ago', summary: 'Type what you half remember and it finds the page.', body: ['The search index is built on your device and stays there.', 'It works with notes, PDFs and photos of handwriting.'] },
+  { tags: ['Amazon', 'xAI', 'Voice', 'New models'], t: 'Models', title: 'A voice model that knows when you have finished talking', source: 'Northwind blog', time: '15h ago', summary: 'It waits through pauses instead of cutting in.', body: ['The model listens to rhythm and tone as well as words, so a pause to think is no longer taken as the end.', 'A demo is open to everyone this week.'] }
+];
+const PLAY = 'M6 3.5l11 6.5-11 6.5z', PAUSE = 'M5 4h3.5v12H5zM11.5 4H15v12h-3.5z';
+const TOPICS = [['All', 48], ['For you', 74], ['Models', 74], ['Tools', 62], ['Research', 82], ['Benchmarks', 96]];
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    const art = props.start === 'article';
+    const mine = props.start === 'foryou' && (props.interests ?? ['Voice']).length > 0;
+    this.state = { topic: mine ? 1 : 0, picks: props.interests ?? ['Coding', 'Open models', 'Voice'], count: Number(props.count ?? 50), alerts: props.alerts ?? true, settings: false, setShown: false, open: 0, read: art ? { 0: true } : {}, art: art ? 0 : null, full: art, now: null, playing: false, p: 0, rect: { x: 8, y: 236, w: 396, h: 190 } };
+    if (mine) this.state.open = this.first('For you');
+  }
+  componentWillUnmount() { clearTimeout(this.timer); clearTimeout(this.slide); clearInterval(this.clock); this.hush(); }
+  voice() { return typeof window !== 'undefined' && window.speechSynthesis && window.SpeechSynthesisUtterance ? window.speechSynthesis : null; }
+  hush() { this.said = null; try { const v = this.voice(); if (v) { v.cancel(); v.resume(); } } catch (e) {} }
+  // Prototype only: borrows the browser's voice. The app plays audio made once on the server.
+  start(i) {
+    clearInterval(this.clock); this.hush();
+    const x = STORIES[i], text = x.title + '. ' + x.summary;
+    this.speaking = false;
+    this.setState({ now: i, playing: true, p: 0 });
+    try {
+      const v = this.voice();
+      if (v) {
+        const u = new SpeechSynthesisUtterance(text);
+        u.lang = 'en-US';
+        u.onstart = () => { if (this.said === u) this.speaking = true; };
+        u.onend = () => { if (this.said === u) this.next(); };
+        u.onerror = () => { if (this.said === u) this.speaking = false; };
+        this.said = u; v.speak(u);
+      }
+    } catch (e) {}
+    const step = 0.25 / (text.length / 14);
+    this.clock = setInterval(() => {
+      const s = this.state;
+      if (!s.playing) return;
+      if (s.p + step >= 1 && !this.speaking) this.next();
+      else this.setState({ p: Math.min(1, s.p + step) });
+    }, 250);
+  }
+  toggle() {
+    const playing = !this.state.playing;
+    try { const v = this.voice(); if (v) playing ? v.resume() : v.pause(); } catch (e) {}
+    this.setState({ playing });
+  }
+  next() {
+    const i = this.state.now, topic = this.topics()[this.state.topic][0];
+    this.setState((s) => ({ read: { ...s.read, [i]: true } }));
+    const n = STORIES.findIndex((x, k) => k > i && this.has(x, topic));
+    if (n < 0) { clearInterval(this.clock); this.hush(); this.setState({ now: null, playing: false }); }
+    else this.start(n);
+  }
+  picks() { return this.state?.picks ?? this.props.interests ?? ['Coding', 'Open models', 'Voice']; }
+  total() { return Number(this.state?.count ?? this.props.count ?? 50); }
+  topics() { return this.picks().length ? TOPICS : TOPICS.filter((t) => t[0] !== 'For you'); }
+  has(x, topic) { return STORIES.indexOf(x) < this.total() && (topic === 'All' || (topic === 'For you' ? x.tags.some((t) => this.picks().includes(t)) : x.t === topic)); }
+  first(topic) { return STORIES.findIndex((x) => this.has(x, topic)); }
+  still() { return typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches; }
+  dur() { return this.still() ? 0 : Number(this.props.speed ?? 420); }
+  expand(i, e) {
+    const card = e.currentTarget.closest('[data-card]');
+    const root = e.currentTarget.closest('[data-root]');
+    const c = card.getBoundingClientRect(), r = root.getBoundingClientRect();
+    const k = root.offsetWidth / r.width;
+    clearTimeout(this.timer);
+    this.setState({ art: i, full: false, rect: { x: (c.left - r.left) * k, y: (c.top - r.top) * k, w: c.width * k, h: c.height * k } });
+    this.timer = setTimeout(() => this.setState((s) => ({ full: true, read: { ...s.read, [i]: true } })), 30);
+  }
+  close() {
+    clearTimeout(this.timer);
+    this.setState({ full: false });
+    this.timer = setTimeout(() => this.setState({ art: null }), this.dur());
+  }
+  renderVals() {
+    const s = this.state, d = this.dur();
+    const readCount = Object.keys(s.read).length;
+    const TOP = this.topics(), topic = TOP[s.topic][0], total = this.total();
+    const full = s.full, r = s.rect;
+    const live = s.now !== null, on = live && s.playing, mine = on && s.now === s.art;
+    return {
+      now: STORIES[s.now ?? 0], progress: s.p, barY: live ? 0 : 100, barVis: live ? 'visible' : 'hidden',
+      playIcon: on ? PAUSE : PLAY, playLabel: on ? 'Pause' : live ? 'Resume' : 'Listen to today',
+      playAll: () => live ? this.toggle() : this.start(this.first(topic)),
+      toggle: () => this.toggle(), next: () => this.next(),
+      storyIcon: mine ? PAUSE : PLAY, storyLabel: mine ? 'Pause' : 'Listen',
+      playStory: () => s.now === s.art ? this.toggle() : this.start(s.art),
+      dur: d,
+      readCount,
+      feedScale: s.art !== null && full ? 0.96 : 1,
+      feedOpacity: s.art !== null && full ? 0.4 : 1,
+      ticks: Array.from({ length: total }, (_, i) => ({ h: i % 10 === 0 || i === total - 1 ? 16 : 9, color: s.read[i] ? '#CDAE74' : '#454441' })),
+      total, sample: Math.min(total, STORIES.length), quiet: topic === 'For you' && this.first('For you') < 0,
+      picks: this.picks(), alerts: s.alerts, setAlerts: (v) => this.setState({ alerts: v }), setCount: (v) => this.setState({ count: v }),
+      togglePick: (n) => this.setState((p) => ({ topic: 0, open: 0, picks: p.picks.includes(n) ? p.picks.filter((x) => x !== n) : [...p.picks, n] })),
+      hasSettings: s.settings, setO: s.setShown ? 1 : 0, setX: s.setShown || !d ? 0 : 48,
+      openSettings: () => { clearTimeout(this.slide); this.setState({ settings: true }); this.slide = setTimeout(() => this.setState({ setShown: true }), 30); },
+      closeSettings: () => { clearTimeout(this.slide); this.setState({ setShown: false }); this.slide = setTimeout(() => this.setState({ settings: false }), d); },
+      pillW: TOP[s.topic][1],
+      pillX: TOP.slice(0, s.topic).reduce((n, t) => n + t[1], 0),
+      topics: TOP.map((t, i) => ({ name: t[0], w: t[1], on: i === s.topic, color: i === s.topic ? '#ECEAE6' : '#9A9791', pick: () => this.setState({ topic: i, open: this.first(t[0]) }) })),
+      stories: STORIES.map((x, i) => {
+        const isOpen = s.open === i, show = this.has(x, topic);
+        return { ...x, rank: i + 1, isOpen,
+          bg: isOpen ? '#1A1A19' : 'rgba(26,26,25,0)',
+          rankColor: isOpen || s.now === i ? '#CDAE74' : '#8C8983',
+          titleColor: s.read[i] && !isOpen ? '#A5A29C' : '#ECEAE6',
+          showRows: show ? '1fr' : '0fr', showOpacity: show ? 1 : 0, showVis: show ? 'visible' : 'hidden',
+          openRows: isOpen ? '1fr' : '0fr', openOpacity: isOpen ? 1 : 0, openVis: isOpen && show ? 'visible' : 'hidden',
+          toggle: () => this.setState({ open: isOpen ? null : i }),
+          expand: (e) => this.expand(i, e) };
+      }),
+      hasArticle: s.art !== null,
+      a: STORIES[s.art ?? 0],
+      o: { x: full ? 0 : r.x, y: full ? 0 : r.y, w: full ? 412 : r.w, h: full ? 915 : r.h, r: full ? 0 : 22, bg: full ? '#000000' : '#1A1A19', on: full ? 1 : 0, onDur: full ? d * 0.25 : d * 0.4, onDelay: full ? 0 : d * 0.55, fade: full ? 1 : 0, shift: full ? 0 : 24, fadeDur: full ? d * 0.7 : d * 0.35, fadeDelay: full ? d * 0.3 : 0 },
+      close: () => this.close()
+    };
+  }
+}
+</script>
+</body>
+</html>

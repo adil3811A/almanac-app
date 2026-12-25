@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Almanac, notification styles</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600&family=Newsreader:opsz,wght@6..72,400;6..72,500&display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="width: 412px; height: 915px; box-sizing: border-box; overflow: hidden; background: #000000; color: #ECEAE6; font-family: 'Hanken Grotesk', system-ui, sans-serif; display: flex; flex-direction: column; gap: 26px; padding: 56px 12px 40px">
+<section>
+<h2 style="margin: 0 0 10px 8px; font-size: 14px; line-height: 20px; font-weight: 500; color: #9A9791">Breaking</h2>
+<article style="padding: 16px; border-radius: 26px; background: #1F1F1E">
+<span style="display: flex; gap: 14px">
+<span aria-hidden="true" style="flex: none; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 18px; background: #CDAE74"><svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="#000000" stroke-width="1.8" stroke-linecap="round"><path d="M3 14v4M7 9v9M11 4v9M15 9v9M19 14v4"></path></svg></span>
+<span style="flex: 1; min-width: 0; display: flex; flex-direction: column">
+<span style="font-size: 13px; line-height: 18px; color: #A9A6A0">Almanac, now</span>
+<span style="margin-top: 3px; font-size: 16px; line-height: 22px; font-weight: 600; color: #ECEAE6; text-wrap: pretty">Halden’s assistant can now use your calendar</span>
+<span style="margin-top: 2px; font-size: 15px; line-height: 21px; color: #C9C6C0; text-wrap: pretty">It finds a free hour and books it for you.</span>
+</span>
+</span>
+</article>
+</section>
+<section>
+<h2 style="margin: 0 0 10px 8px; font-size: 14px; line-height: 20px; font-weight: 500; color: #9A9791">Breaking, with a picture</h2>
+<article style="padding: 16px; border-radius: 26px; background: #1F1F1E">
+<span style="display: flex; gap: 14px">
+<span aria-hidden="true" style="flex: none; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 18px; background: #CDAE74"><svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="#000000" stroke-width="1.8" stroke-linecap="round"><path d="M3 14v4M7 9v9M11 4v9M15 9v9M19 14v4"></path></svg></span>
+<span style="flex: 1; min-width: 0; display: flex; flex-direction: column">
+<span style="font-size: 13px; line-height: 18px; color: #A9A6A0">Almanac, now</span>
+<span style="margin-top: 3px; font-size: 16px; line-height: 22px; font-weight: 600; color: #ECEAE6; text-wrap: pretty">Northwind releases a small model that runs on your phone</span>
+<span style="margin-top: 2px; font-size: 15px; line-height: 21px; color: #C9C6C0; text-wrap: pretty">It works offline, and it’s free to download.</span>
+</span>
+</span><svg role="img" aria-label="Drawing of a phone with the model running inside it" width="356" height="175" viewBox="0 0 362 178" style="display: block; margin-top: 14px; border-radius: 16px"><rect width="362" height="178" fill="#2D2B26"></rect><g transform="translate(0 8)"><rect x="136" y="18" width="90" height="180" rx="16" fill="#000000" stroke="#CDAE74" stroke-width="2"></rect><path d="M160 74V90M167 66V98M174 56V108M188 56V108M195 66V98M202 74V90" stroke="#ECEAE6" stroke-width="3" stroke-linecap="round"></path><path d="M181 48V116" stroke="#CDAE74" stroke-width="3" stroke-linecap="round"></path></g></svg>
+</article>
+</section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":412,"height":915}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>
