@@ -67,6 +67,7 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.first
 import org.jetbrains.compose.resources.stringResource
 
@@ -109,7 +110,8 @@ private fun Story(
     var small by remember { mutableStateOf(Offset.Zero) }
     var smallText by remember { mutableStateOf<TextLayoutResult?>(null) }
 
-    LaunchedEffect(pager) { snapshotFlow { pager.settledPage }.collect { stage.turnTo(pages[it]) } }
+    // The first page is the story that was opened, so only the pages after it are a turn.
+    LaunchedEffect(pager) { snapshotFlow { pager.settledPage }.drop(1).collect { stage.turnTo(pages[it]) } }
     // A swipe may still be gliding. The story that fills most of the screen is the one to close.
     val close = {
         stage.turnTo(pages[pager.currentPage])

@@ -139,7 +139,9 @@ private fun Reader(
     var restored by remember { mutableStateOf(reading == NO_STORY) }
     if (!restored && state is TodayState.Ready) {
         LaunchedEffect(Unit) {
-            state.stories.find { it.id == reading }?.let {
+            // A story tapped on the widget comes instead of the one that was open.
+            val tapped = state.stories.any { it.id == asked }
+            state.stories.find { it.id == reading && !tapped }?.let {
                 today.prepare(it.id)
                 stage.restore(it, visit)
             }
