@@ -25,7 +25,7 @@ const val FIRST_STORY_INDEX = 2
  * Moves the list from the progress lines.
  *
  * A position counts stories: 3.5 is halfway past the fourth. From -1 to 0 the date slides away.
- * The finger only sets a target. The list follows it frame by frame, so fast drags stay smooth.
+ * While the finger is down only the mark moves. The list glides to the story when the finger lifts.
  */
 @Stable
 class Scrubber(private val list: LazyListState, private val scope: CoroutineScope) {
@@ -37,7 +37,6 @@ class Scrubber(private val list: LazyListState, private val scope: CoroutineScop
     private var holds by mutableStateOf(false)
     private var target = 0f
     private var held = false
-    private var settleNanos = 0L
     private var follow: Job? = null
 
     /** Where the mark is drawn. Read it while drawing, not while composing. */
@@ -64,7 +63,6 @@ class Scrubber(private val list: LazyListState, private val scope: CoroutineScop
         val story = target.roundToInt().coerceAtLeast(0)
         target = if (story == 0) -1f else story.toFloat()
         held = false
-        settleNanos = 0L
         scope.launch { lift.animateTo(0f, almanacTween()) }
         return story
     }
@@ -80,24 +78,34 @@ class Scrubber(private val list: LazyListState, private val scope: CoroutineScop
     private suspend fun CoroutineScope.follow() {
         val still = coroutineContext[MotionDurationScale]?.scaleFactor == 0f
         var last = withFrameNanos { it }
+        var lifted = 0L
+        var from = 0f
         while (true) {
             val now = withFrameNanos { it }
             val seconds = (now - last) / 1e9f
             last = now
             val left = target - position
-            position = if (still || abs(left) < 0.003f) target else position + left * (1 - exp(-seconds / 0.07f))
-            list.showStory(position)
-            if (held || position != target) {
-                settleNanos = now
-            } else if (now - settleNanos > SETTLE_NANOS) {
-                // Held in place until the opened summary has finished growing.
-                return
+            position = if (still || abs(left) < 0.003f) target else position + left * (1 - exp(-seconds / 0.03f))
+            if (held) {
+                lifted = 0L
+                continue
             }
+            if (lifted == 0L) {
+                lifted = now
+                // A far story is approached from close by, so the list never races past dozens of rows.
+                from = list.storyPosition().coerceIn(target - NEAR, target + NEAR)
+            }
+            val ms = (now - lifted) / 1e6f
+            val part = if (still) 1f else AlmanacEase.transform((ms / AlmanacMs).coerceAtMost(1f))
+            list.showStory(from + (target - from) * part)
+            // Held in place until the opened summary has finished growing.
+            if (ms > AlmanacMs + 60) return
         }
     }
 
     private companion object {
-        const val SETTLE_NANOS = (AlmanacMs + 60) * 1_000_000L
+        /** In stories. */
+        const val NEAR = 5f
     }
 }
 
