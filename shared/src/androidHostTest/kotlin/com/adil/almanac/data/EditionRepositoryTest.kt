@@ -1,0 +1,135 @@
+package com.adil.almanac.data
+
+import io.ktor.client.HttpClient
+import io.ktor.client.engine.mock.MockEngine
+import io.ktor.client.engine.mock.MockRequestHandler
+import io.ktor.client.engine.mock.respond
+import io.ktor.http.HttpHeaders
+import io.ktor.http.HttpStatusCode
+import io.ktor.http.headersOf
+import java.io.File
+import java.io.IOException
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.test.runTest
+
+private val sampleJson = File("../androidApp/src/sample/assets/sample-edition.json").readText()
+
+private fun edition(vararg titles: Pair<Long, String>) = titles.toList()
+    .mapIndexed { i, (id, title) -> """{"id":$id,"title":"$title","rank":${i + 1}}""" }
+    .joinToString(",", """{"date":"2026-12-26","stories":[""", "]}")
+
+class EditionRepositoryTest {
+    private val dao = FakeDao()
+
+    private fun repository(sample: String? = null, handler: MockRequestHandler) = EditionRepository(
+        AlmanacApi(HttpClient(MockEngine(handler)), "http://test"),
+        dao,
+        sample?.let { { it } },
+    )
+
+    @Test
+    fun savesARealResponse() = runTest {
+        val repository = repository { respond(sampleJson) }
+        assertNull(repository.edition.first())
+        assertTrue(repository.refresh())
+        val edition = repository.edition.first()!!
+        assertEquals("2026-12-25", edition.date)
+        assertEquals((1..50).toList(), edition.stories.map { it.rank })
+        assertTrue(edition.stories.none { it.read || it.title.isBlank() || it.publishedAt.isBlank() })
+    }
+
+    @Test
+    fun survivesUnknownMissingAndNullFields() = runTest {
+        val json = """{"date":"2026-12-26","new":{"a":1},"stories":[{"id":1,"title":"T","summary":null,"tags":["x"]}]}"""
+        assertTrue(repository { respond(json) }.refresh())
+        assertEquals("", dao.stories().single().summary)
+    }
+
+    @Test
+    fun sendsTheTagBackAndKeepsTheEditionWhenUnchanged() = runTest {
+        val tags = mutableListOf<String?>()
+        val repository = repository { request ->
+            tags += request.headers[HttpHeaders.IfNoneMatch]
+            if (tags.size == 1) respond(edition(1L to "A"), headers = headersOf(HttpHeaders.ETag, "W/\"x\""))
+            else respond("", HttpStatusCode.NotModified)
+        }
+        assertTrue(repository.refresh())
+        assertTrue(repository.refresh())
+        assertEquals(listOf(null, "W/\"x\""), tags)
+        assertEquals("A", dao.stories().single().title)
+    }
+
+    @Test
+    fun keepsTheSavedEditionWhenTheBackendFails() = runTest {
+        var answer: () -> String = { edition(1L to "A") }
+        val repository = repository(sample = sampleJson) { respond(answer()) }
+        assertTrue(repository.refresh())
+        answer = { throw IOException("offline") }
+        assertFalse(repository.refresh())
+        answer = { "<html>not json</html>" }
+        assertFalse(repository.refresh())
+        assertEquals("A", dao.stories().single().title)
+    }
+
+    @Test
+    fun usesTheSampleOnlyWhenNothingIsSaved() = runTest {
+        val repository = repository(sample = sampleJson) { throw IOException("offline") }
+        assertFalse(repository.refresh())
+        assertEquals(50, dao.stories().size)
+    }
+
+    @Test
+    fun readingProgressAndFullStoriesSurviveANewEdition() = runTest {
+        var titles = arrayOf(1L to "A", 2L to "B")
+        var bodyRequests = 0
+        val repository = repository { request ->
+            if ("stories" in request.url.encodedPath) {
+                bodyRequests++
+                respond("""{"id":1,"title":"A","body":["One","Two"]}""")
+            } else respond(edition(*titles))
+        }
+        repository.refresh()
+        repository.fetchBodies()
+        repository.markRead(1)
+        titles = arrayOf(3L to "C", 1L to "A", 2L to "B rewritten")
+        repository.refresh()
+
+        assertEquals(listOf(false, true, false), repository.edition.first()!!.stories.map { it.read })
+        assertEquals(2, bodyRequests)
+        assertEquals(listOf("One", "Two"), repository.body(1))
+        assertEquals(2, bodyRequests, "Story 1 was already saved")
+        repository.body(2)
+        assertEquals(3, bodyRequests, "Story 2 was rewritten, so it is fetched again")
+    }
+
+    @Test
+    fun aStoryThatCannotBeFetchedIsNull() = runTest {
+        assertNull(repository { respond("", HttpStatusCode.NotFound) }.body(9))
+    }
+}
+
+private class FakeDao : EditionDao {
+    private val rows = MutableStateFlow(emptyList<StoryRow>())
+    private val reads = MutableStateFlow(emptyList<Long>())
+    private var tag: String? = null
+
+    override fun watchStories(): Flow<List<StoryRow>> = rows
+    override fun watchReads(): Flow<List<Long>> = reads
+    override suspend fun stories() = rows.value
+    override suspend fun etag() = tag
+    override suspend fun body(id: Long) = rows.value.find { it.id == id }?.body
+    override suspend fun saveBody(id: Long, body: String) {
+        rows.value = rows.value.map { if (it.id == id) it.copy(body = body) else it }
+    }
+    override suspend fun markRead(row: ReadRow) { reads.value += row.storyId }
+    override suspend fun clearStories() { rows.value = emptyList() }
+    override suspend fun insertStories(rows: List<StoryRow>) { this.rows.value = rows.sortedBy { it.rank } }
+    override suspend fun saveTag(row: TagRow) { tag = row.etag }
+}

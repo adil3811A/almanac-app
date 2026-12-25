@@ -108,7 +108,7 @@ const val AlmanacMs = 420
 Do them in order. Each one ends with something Adil can see on his phone. **Stop after tasks 3, 4 and 7** so he can try it.
 
 - [x] **1. Foundation.** Colours, type, fonts, spacing and easing. Android dark only, edge to edge. App icon from `docs/logo/`. First Git commit.
-- [ ] **2. Data.** Models, client, saved edition, test file. Works offline.
+- [x] **2. Data.** Models, client, saved edition, test file. Works offline.
 - [ ] **3. Today.** Date, progress lines, topics, list, expanding summary. **Stop: Adil checks scrolling and feel.**
 - [ ] **4. Full story.** The card grows and shrinks back. Android's back gesture works. Read stories turn a line gold. **Stop: Adil checks the animation.**
 - [ ] **5. Interests.** Picker with groups, companies and search, then the For you tab.

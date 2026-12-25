@@ -1,0 +1,91 @@
+package com.adil.almanac.data
+
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
+
+/**
+ * The saved edition is the only thing the screens see. The network just updates it.
+ *
+ * [sample] gives a saved response for builds that must work without the backend.
+ */
+class EditionRepository(
+    private val api: AlmanacApi,
+    private val dao: EditionDao,
+    private val sample: (suspend () -> String)? = null,
+    private val worker: CoroutineDispatcher = Dispatchers.Default,
+) {
+    private val refreshing = Mutex()
+
+    /** Null until an edition has been saved. */
+    val edition: Flow<Edition?> = combine(dao.watchStories(), dao.watchReads()) { rows, reads ->
+        val read = reads.toSet()
+        rows.firstOrNull()?.let { first -> Edition(first.date, rows.map { it.toStory(it.id in read) }) }
+    }.distinctUntilChanged().flowOn(worker)
+
+    /** Returns false if the backend couldn't be reached. The saved edition stays as it was. */
+    suspend fun refresh(): Boolean = withContext(worker) {
+        refreshing.withLock {
+            val reached = attempt {
+                val saved = dao.stories()
+                val fetched = api.today(if (saved.isEmpty()) null else dao.etag())
+                if (fetched != null) save(fetched.edition, fetched.etag, saved)
+            }
+            if (!reached && sample != null && dao.stories().isEmpty()) {
+                attempt { save(AlmanacJson.decodeFromString(sample.invoke()), etag = null, saved = emptyList()) }
+            }
+            reached
+        }
+    }
+
+    /** Fetches full stories ahead of time, so they open at once and can be read offline. */
+    suspend fun fetchBodies() = withContext(worker) {
+        for (row in dao.stories()) {
+            if (row.body == null && !attempt { fetchBody(row.id) }) break
+        }
+    }
+
+    /** The full story, or null if it was never fetched and can't be now. */
+    suspend fun body(id: Long): List<String>? = withContext(worker) {
+        if (dao.body(id) == null) attempt { fetchBody(id) }
+        dao.body(id)?.let { AlmanacJson.decodeFromString<List<String>>(it) }
+    }
+
+    suspend fun markRead(id: Long) = dao.markRead(ReadRow(id))
+
+    private suspend fun fetchBody(id: Long) =
+        dao.saveBody(id, AlmanacJson.encodeToString(api.story(id).body))
+
+    private suspend fun save(edition: EditionDto, etag: String?, saved: List<StoryRow>) {
+        val old = saved.associateBy { it.id }
+        val rows = edition.stories.distinctBy { it.id }.map { story ->
+            val row = story.toRow(edition.date)
+            // Keep the full story unless the backend has rewritten this one.
+            val before = old[row.id]
+            if (before?.title == row.title && before.summary == row.summary) row.copy(body = before.body) else row
+        }
+        dao.replaceEdition(rows, etag)
+    }
+
+    private inline fun attempt(block: () -> Unit): Boolean = try {
+        block()
+        true
+    } catch (e: CancellationException) {
+        throw e
+    } catch (_: Exception) {
+        false
+    }
+}
+
+private fun StoryDto.toRow(date: String) =
+    StoryRow(id, date, rank, title, summary, source, url, publishedAt, topic, audioUrl)
+
+private fun StoryRow.toStory(read: Boolean) =
+    Story(id, rank, title, summary, source, url, publishedAt, topic, audioUrl, read)
