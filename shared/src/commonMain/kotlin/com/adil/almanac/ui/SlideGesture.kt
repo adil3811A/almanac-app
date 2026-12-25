@@ -24,7 +24,8 @@ suspend fun PointerInputScope.detectSlide(
     onEnd: () -> Unit,
     onTap: ((Offset) -> Unit)? = null,
 ) = awaitEachGesture {
-    val down = awaitFirstDown()
+    // A slider can also be a button, like a topic. The button claims the touch first, and that is fine.
+    val down = awaitFirstDown(requireUnconsumed = false)
     val touch = withTimeoutOrNull(HOLD_MS) { awaitKind(down) } ?: Touch.Slide
     if (touch == Touch.Tap) onTap?.invoke(down.position)
     if (touch != Touch.Slide) return@awaitEachGesture
