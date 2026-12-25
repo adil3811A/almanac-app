@@ -14,8 +14,9 @@ import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.rememberTextMeasurer
 
 /**
- * The headline between the card and the full story. The two wrap differently, so every word glides
- * from its own place in one to its own place in the other. There is only ever one headline to read.
+ * The headline between the card and the full story. The two wrap differently. Words that stay on their
+ * line glide to their new place. Words that change line fade out, and only then fade in where they
+ * belong, so no word is ever doubled or crosses another.
  *
  * The words are laid out once. Each frame only moves and scales them.
  */
@@ -42,6 +43,7 @@ fun FlyingHeadline(
                         measurer.measure(text, largeStyle, softWrap = false),
                         start.baselineAt(at),
                         end.baselineAt(at),
+                        staysOnLine = start.getLineForOffset(at) == end.getLineForOffset(at),
                     )
                 }
             }
@@ -53,8 +55,17 @@ fun FlyingHeadline(
                 val fine = ramp(p, 0f, 0.3f)
                 val origin = from()
                 val goal = to()
+                // The headline's corner moves for all words alike. Gliding words also spread along their line.
+                val corner = lerp(origin, goal, p)
+                val leaving = 1f - ramp(p, 0f, 0.3f)
+                val arriving = ramp(p, 0.4f, 0.8f)
                 for (word in words) {
-                    val at = lerp(origin + word.from, goal + word.to, p)
+                    if (!word.staysOnLine) {
+                        if (leaving > 0f) draw(word.small, corner + word.from * (scale * growth), scale * growth, leaving)
+                        if (arriving > 0f) draw(word.large, corner + word.to * scale, scale, arriving)
+                        continue
+                    }
+                    val at = corner + lerp(word.from, word.to, p)
                     if (fine < 1f) draw(word.small, at, scale * growth, 1f - fine * fine)
                     if (fine > 0f) draw(word.large, at, scale, fine)
                 }
@@ -63,7 +74,13 @@ fun FlyingHeadline(
     )
 }
 
-private class Word(val small: TextLayoutResult, val large: TextLayoutResult, val from: Offset, val to: Offset)
+private class Word(
+    val small: TextLayoutResult,
+    val large: TextLayoutResult,
+    val from: Offset,
+    val to: Offset,
+    val staysOnLine: Boolean,
+)
 
 private fun TextLayoutResult.baselineAt(index: Int) =
     Offset(getHorizontalPosition(index, usePrimaryDirection = true), getLineBaseline(getLineForOffset(index)))
