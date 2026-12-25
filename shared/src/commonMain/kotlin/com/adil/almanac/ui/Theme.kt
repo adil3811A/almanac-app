@@ -29,12 +29,20 @@ object AlmanacColors {
     val Card = Color(0xFF1A1A19)
     val SelectedTopic = Color(0xFF262625)
     val HeldTopic = Color(0xFF3A3A38)
+    val Field = Color(0xFF1F1F1E)
+    val SwitchOff = Color(0xFF3A3936)
+    val Home = Color(0xFF3A424C)
+    val HomeSlot = Color(0xFF333A43)
+    val HomeIcon = Color(0xFF5F6975)
     val Text = Color(0xFFECEAE6)
     val Summary = Color(0xFFC9C6C0)
+    val Body = Color(0xFFBDBAB4)
+    val Soft = Color(0xFFA9A6A0)
     val Read = Color(0xFFA5A29C)
     val Small = Color(0xFF9A9791)
     val Rank = Color(0xFF8C8983)
     val UnreadLine = Color(0xFF454441)
+    val EmptyBar = Color(0xFF5A5955)
     val Gold = Color(0xFFCDAE74)
 }
 
@@ -53,6 +61,18 @@ class AlmanacType(
     val topic: TextStyle,
     val label: TextStyle,
     val small: TextStyle,
+    val story: TextStyle,
+    val opening: TextStyle,
+    val body: TextStyle,
+    val title: TextStyle,
+    val number: TextStyle,
+    val widget: TextStyle,
+    val setting: TextStyle,
+    val text: TextStyle,
+    val note: TextStyle,
+    val choice: TextStyle,
+    val button: TextStyle,
+    val alert: TextStyle,
 )
 
 private val LocalType = staticCompositionLocalOf<AlmanacType> { error("Wrap the screen in AlmanacTheme") }
@@ -67,6 +87,7 @@ fun AlmanacTheme(content: @Composable () -> Unit) {
     val sans = FontFamily(
         Font(Res.font.hanken_grotesk, FontWeight.Normal, variationSettings = weightOf(400)),
         Font(Res.font.hanken_grotesk, FontWeight.Medium, variationSettings = weightOf(500)),
+        Font(Res.font.hanken_grotesk, FontWeight.SemiBold, variationSettings = weightOf(600)),
     )
     val styles = remember(display, text, sans) {
         AlmanacType(
@@ -77,6 +98,18 @@ fun AlmanacTheme(content: @Composable () -> Unit) {
             topic = style(sans, 14.sp, 20.sp, FontWeight.Medium),
             label = style(sans, 14.sp, 20.sp),
             small = style(sans, 13.sp, 18.sp),
+            story = style(display, 34.sp, 39.sp).copy(letterSpacing = (-0.02).em, lineBreak = LineBreak.Heading),
+            opening = style(text, 21.sp, 31.sp).copy(lineBreak = LineBreak.Paragraph),
+            body = style(text, 18.sp, 29.sp).copy(lineBreak = LineBreak.Paragraph),
+            title = style(display, 36.sp, 41.sp).copy(letterSpacing = (-0.02).em, lineBreak = LineBreak.Heading),
+            number = style(display, 168.sp, 1.2.em).copy(fontFeatureSettings = "lnum, tnum"),
+            widget = style(text, 16.sp, 20.sp).copy(letterSpacing = (-0.01).em),
+            setting = style(sans, 18.sp, 26.sp),
+            text = style(sans, 17.sp, 26.sp),
+            note = style(sans, 15.sp, 22.sp),
+            choice = style(sans, 16.sp, 22.sp, FontWeight.Medium),
+            button = style(sans, 17.sp, 24.sp, FontWeight.SemiBold),
+            alert = style(sans, 16.sp, 22.sp, FontWeight.SemiBold),
         )
     }
     CompositionLocalProvider(LocalType provides styles, LocalIndication provides PressGlow, content = content)

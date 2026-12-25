@@ -1,22 +1,169 @@
 package com.adil.almanac
 
+import almanac.shared.generated.resources.Res
+import almanac.shared.generated.resources.back
+import almanac.shared.generated.resources.done
+import androidx.compose.animation.core.Animatable
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.adil.almanac.data.EditionRepository
+import com.adil.almanac.data.Settings
+import com.adil.almanac.data.SettingsStore
+import com.adil.almanac.ui.AlmanacColors
 import com.adil.almanac.ui.AlmanacTheme
+import com.adil.almanac.ui.Glyph
+import com.adil.almanac.ui.GlyphButton
+import com.adil.almanac.ui.Onboarding
+import com.adil.almanac.ui.Picker
+import com.adil.almanac.ui.SettingsScreen
+import com.adil.almanac.ui.SettingsViewModel
+import com.adil.almanac.ui.SlideOver
+import com.adil.almanac.ui.StoryOverlay
+import com.adil.almanac.ui.StoryStage
 import com.adil.almanac.ui.TodayScreen
+import com.adil.almanac.ui.TodayState
 import com.adil.almanac.ui.TodayViewModel
+import com.adil.almanac.ui.almanacTween
+import org.jetbrains.compose.resources.stringResource
 
+private const val NO_STORY = -1L
+
+/** @param addWidget null where the home screen can't add one. */
 @Composable
-fun App(repository: EditionRepository) = AlmanacTheme {
-    val today = viewModel { TodayViewModel(repository) }
+fun App(repository: EditionRepository, store: SettingsStore, addWidget: (() -> Unit)?) = AlmanacTheme {
+    val choices = viewModel { SettingsViewModel(store) }
+    val today = viewModel { TodayViewModel(repository, choices.settings) }
     val state by today.state.collectAsStateWithLifecycle()
+    val settings by choices.settings.collectAsStateWithLifecycle()
     LifecycleResumeEffect(today) {
         today.refresh()
         onPauseOrDispose { }
     }
-    TodayScreen(state, onRetry = today::refresh)
+    Box(Modifier.fillMaxSize().background(AlmanacColors.Background)) {
+        settings?.let { Screens(it, state, choices, today, addWidget) }
+    }
+}
+
+@Composable
+private fun Screens(
+    settings: Settings,
+    state: TodayState,
+    choices: SettingsViewModel,
+    today: TodayViewModel,
+    addWidget: (() -> Unit)?,
+) {
+    // The app rises over the last onboarding step. A returning reader sees it at once.
+    val welcomed = rememberSaveable { !settings.onboarded }
+    val entrance = remember { Animatable(if (settings.onboarded) 1f else 0f) }
+    val entered by remember { derivedStateOf { entrance.value == 1f } }
+    LaunchedEffect(settings.onboarded) { if (settings.onboarded) entrance.animateTo(1f, almanacTween(500)) }
+
+    if (!entered) {
+        Onboarding(
+            settings = settings,
+            today = state as? TodayState.Ready,
+            addWidget = addWidget,
+            onCount = { count -> choices.change { it.copy(count = count) } },
+            onToggle = choices::toggle,
+            onFinish = { alerts -> choices.change { it.copy(alerts = alerts, onboarded = true) } },
+        )
+    }
+    if (settings.onboarded) {
+        Box(
+            Modifier.fillMaxSize().graphicsLayer {
+                alpha = entrance.value
+                translationY = (1f - entrance.value) * 32.dp.toPx()
+            },
+        ) { Reader(settings, state, choices, today, welcomed) }
+    }
+}
+
+@Composable
+private fun Reader(
+    settings: Settings,
+    state: TodayState,
+    choices: SettingsViewModel,
+    today: TodayViewModel,
+    welcomed: Boolean,
+) {
+    val scope = rememberCoroutineScope()
+    val stage = remember { StoryStage(scope, today::markRead) }
+    var settingsOpen by rememberSaveable { mutableStateOf(false) }
+    var pickerOpen by rememberSaveable { mutableStateOf(false) }
+
+    // A story stays open through a rotation, or when Android has closed the app in the background.
+    var reading by rememberSaveable { mutableLongStateOf(NO_STORY) }
+    var restored by remember { mutableStateOf(reading == NO_STORY) }
+    if (!restored && state is TodayState.Ready) {
+        LaunchedEffect(Unit) {
+            state.stories.find { it.id == reading }?.let {
+                today.prepare(it.id)
+                stage.restore(it)
+            }
+            restored = true
+        }
+    }
+    if (restored) {
+        val open = if (stage.isOpen) stage.story?.id ?: NO_STORY else NO_STORY
+        LaunchedEffect(open) { reading = open }
+    }
+
+    // TalkBack must not reach the screens underneath.
+    fun hiddenWhen(covered: Boolean) = if (covered) Modifier.clearAndSetSemantics {} else Modifier
+
+    Box(hiddenWhen(stage.isOpen || settingsOpen)) {
+        TodayScreen(
+            state = state,
+            stage = stage,
+            forYou = settings.interests.isNotEmpty(),
+            startOnForYou = welcomed,
+            onPrepare = today::prepare,
+            onSettings = { settingsOpen = true },
+            onRetry = today::refresh,
+        )
+    }
+    StoryOverlay(stage, today::body)
+    SlideOver(settingsOpen, onBack = { settingsOpen = false }, covered = pickerOpen) {
+        Box(hiddenWhen(pickerOpen)) {
+            SettingsScreen(
+                settings = settings,
+                onAlerts = { on -> choices.change { it.copy(alerts = on) } },
+                onCount = { count -> choices.change { it.copy(count = count) } },
+                onInterests = { pickerOpen = true },
+                onBack = { settingsOpen = false },
+            )
+        }
+    }
+    SlideOver(pickerOpen, onBack = { pickerOpen = false }) {
+        Box(Modifier.statusBarsPadding()) {
+            Picker(
+                settings.interests, choices::toggle, stringResource(Res.string.done), { pickerOpen = false },
+                Modifier.padding(top = 68.dp),
+            )
+            GlyphButton(
+                Glyph.Back, stringResource(Res.string.back), { pickerOpen = false },
+                Modifier.padding(start = 12.dp, top = 8.dp),
+            )
+        }
+    }
 }

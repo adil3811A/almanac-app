@@ -20,6 +20,8 @@ data class StoryDto(
     val topic: String = "",
     @SerialName("audio_url") val audioUrl: String? = null,
     val body: List<String> = emptyList(),
+    /** Companies and interests. The backend doesn't send them yet. */
+    val tags: List<String> = emptyList(),
 )
 
 /** Unknown fields are ignored and nulls fall back to defaults, so a backend change can't crash the app. */
@@ -42,4 +44,5 @@ data class Story(
     val topic: String,
     val audioUrl: String?,
     val read: Boolean,
+    val tags: List<String> = emptyList(),
 )

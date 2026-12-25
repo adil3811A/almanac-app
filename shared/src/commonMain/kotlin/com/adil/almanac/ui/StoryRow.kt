@@ -23,8 +23,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.ColorProducer
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.collapse
 import androidx.compose.ui.semantics.expand
 import androidx.compose.ui.semantics.semantics
@@ -40,9 +42,18 @@ private val Close = shrinkVertically(almanacTween(), Alignment.Top) + fadeOut(al
  * @param glide true while the whole list is moving to a new topic. The list then animates the places
  * of the rows, so the row takes its new height at once and only fades. Two movements at the same
  * time would chase each other.
+ * @param onCard where the card is, so the story can grow out of it.
  */
 @Composable
-fun StoryRow(story: StoryItem, open: Boolean, glide: Boolean, onToggle: () -> Unit, modifier: Modifier = Modifier) {
+fun StoryRow(
+    story: StoryItem,
+    open: Boolean,
+    glide: Boolean,
+    onToggle: () -> Unit,
+    onOpen: () -> Unit,
+    onCard: (LayoutCoordinates) -> Unit,
+    modifier: Modifier = Modifier,
+) {
     val card = animateFloatAsState(if (open) 1f else 0f, almanacTween())
     val rank = animateColorAsState(if (open) AlmanacColors.Gold else AlmanacColors.Rank, almanacTween())
     val title = animateColorAsState(
@@ -51,50 +62,61 @@ fun StoryRow(story: StoryItem, open: Boolean, glide: Boolean, onToggle: () -> Un
     Column(
         modifier
             .padding(horizontal = 8.dp, vertical = 2.dp)
+            .onPlaced(onCard)
             .clip(CardShape)
             .drawBehind { drawRect(AlmanacColors.Card, alpha = card.value) },
     ) {
-        Row(
-            Modifier
-                .fillMaxWidth()
+        StoryHead(
+            story,
+            rank = { rank.value },
+            title = { title.value },
+            modifier = Modifier
                 .clickable(role = Role.Button, onClick = onToggle)
                 .semantics {
                     if (open) collapse { onToggle(); true } else expand { onToggle(); true }
-                }
-                .padding(start = 12.dp, top = 16.dp, end = 16.dp, bottom = 16.dp),
-        ) {
-            BasicText(
-                story.rank.toString(),
-                Modifier.widthIn(min = 34.dp).padding(end = 8.dp),
-                style = type.rank,
-                color = { rank.value },
-                softWrap = false,
-            )
-            Column {
-                BasicText(story.title, style = type.headline, color = { title.value })
-                BasicText(
-                    story.meta,
-                    Modifier.padding(top = 6.dp),
-                    style = type.small,
-                    color = { AlmanacColors.Small },
-                )
-            }
-        }
+                },
+        )
         AnimatedVisibility(
             visible = open,
             enter = if (glide) fadeIn(almanacTween()) else Open,
             exit = if (glide) ExitTransition.None else Close,
         ) {
-            Column(Modifier.fillMaxWidth().padding(start = 46.dp, end = 20.dp, bottom = 18.dp)) {
-                BasicText(story.summary, style = type.summary, color = { AlmanacColors.Summary })
-                // Opens the story in task 4. Hidden from TalkBack until it does something.
-                BasicText(
-                    stringResource(Res.string.full_story),
-                    Modifier.padding(top = 12.dp).clearAndSetSemantics {},
-                    style = type.topic,
-                    color = { AlmanacColors.Gold },
-                )
-            }
+            StorySummary(story, Modifier.clickable(role = Role.Button, onClick = onOpen))
         }
     }
 }
+
+/** Rank, headline and source. Also drawn by the story while it grows out of the card. */
+@Composable
+fun StoryHead(
+    story: StoryItem,
+    rank: ColorProducer,
+    title: ColorProducer,
+    modifier: Modifier = Modifier,
+    others: Modifier = Modifier,
+    titleModifier: Modifier = Modifier,
+) = Row(modifier.fillMaxWidth().padding(start = 12.dp, top = 16.dp, end = 16.dp, bottom = 16.dp)) {
+    BasicText(
+        story.rank.toString(),
+        others.widthIn(min = 34.dp).padding(end = 8.dp),
+        style = type.rank,
+        color = rank,
+        softWrap = false,
+    )
+    Column {
+        BasicText(story.title, titleModifier, style = type.headline, color = title)
+        BasicText(story.meta, others.padding(top = 6.dp), style = type.small, color = { AlmanacColors.Small })
+    }
+}
+
+@Composable
+fun StorySummary(story: StoryItem, modifier: Modifier = Modifier) =
+    Column(modifier.fillMaxWidth().padding(start = 46.dp, end = 20.dp, bottom = 18.dp)) {
+        BasicText(story.summary, style = type.summary, color = { AlmanacColors.Summary })
+        BasicText(
+            stringResource(Res.string.full_story),
+            Modifier.padding(top = 12.dp),
+            style = type.topic,
+            color = { AlmanacColors.Gold },
+        )
+    }
