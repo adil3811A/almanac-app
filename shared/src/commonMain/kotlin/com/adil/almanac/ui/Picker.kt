@@ -9,6 +9,8 @@ import almanac.shared.generated.resources.see_all
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.interaction.DragInteraction
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -23,6 +25,7 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicText
@@ -30,6 +33,7 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -40,6 +44,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -61,6 +66,12 @@ fun Picker(picked: Set<String>, onToggle: (String) -> Unit, done: String, onDone
     var query by rememberSaveable { mutableStateOf("") }
     var all by rememberSaveable { mutableStateOf(false) }
     val focus = LocalFocusManager.current
+    val list = rememberLazyListState()
+    // The iPhone keyboard has no close button, so a tap outside the field or a drag of the list closes it.
+    val tapCloses = Modifier.pointerInput(focus) { detectTapGestures { focus.clearFocus() } }
+    LaunchedEffect(list, focus) {
+        list.interactionSource.interactions.collect { if (it is DragInteraction.Start) focus.clearFocus() }
+    }
     val groups = remember(query) {
         InterestGroups.mapNotNull { group ->
             val found = group.interests.filter { it.matches(query) }
@@ -71,7 +82,7 @@ fun Picker(picked: Set<String>, onToggle: (String) -> Unit, done: String, onDone
     Column(modifier.fillMaxSize().navigationBarsPadding().imePadding()) {
         BasicText(
             stringResource(Res.string.picker_title),
-            Modifier.padding(horizontal = 24.dp).semantics { heading() },
+            tapCloses.fillMaxWidth().padding(horizontal = 24.dp).semantics { heading() },
             style = type.title,
         )
         SearchField(
@@ -79,7 +90,11 @@ fun Picker(picked: Set<String>, onToggle: (String) -> Unit, done: String, onDone
             onChange = { query = it },
             Modifier.padding(start = 24.dp, end = 24.dp, top = 20.dp, bottom = 16.dp),
         )
-        LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(start = 24.dp, end = 24.dp, top = 4.dp)) {
+        LazyColumn(
+            Modifier.weight(1f).fillMaxWidth().then(tapCloses),
+            state = list,
+            contentPadding = PaddingValues(start = 24.dp, end = 24.dp, top = 4.dp),
+        ) {
             items(groups, key = { it.name }, contentType = { "group" }) { group ->
                 val short = !all && query.isBlank() && group.interests.size > FEW
                 val shown = if (short) group.interests.filterIndexed { i, it -> i < FEW || it.name in picked } else group.interests

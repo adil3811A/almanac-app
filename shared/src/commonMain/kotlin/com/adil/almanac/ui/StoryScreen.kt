@@ -43,11 +43,9 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.GraphicsLayerScope
 import androidx.compose.ui.graphics.Outline
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.input.pointer.pointerInput
@@ -59,13 +57,12 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.flow.first
 import org.jetbrains.compose.resources.stringResource
-
-private val TopLeft = TransformOrigin(0f, 0f)
 
 /** @param body null while it is being fetched, empty if it can't be. */
 @Composable
@@ -82,7 +79,8 @@ private fun Story(stage: StoryStage, story: StoryItem, body: List<String>?) {
     // Where the headline rests inside the card, and inside the full story.
     var small by remember { mutableStateOf(Offset.Zero) }
     var large by remember { mutableStateOf(Offset.Zero) }
-    val growth = type.story.fontSize.value / type.headline.fontSize.value
+    var smallText by remember { mutableStateOf<TextLayoutResult?>(null) }
+    var largeText by remember { mutableStateOf<TextLayoutResult?>(null) }
     val insets = WindowInsets.statusBars.union(WindowInsets.displayCutout).asPaddingValues()
     val top = insets.calculateTopPadding() + 8.dp
 
@@ -111,23 +109,11 @@ private fun Story(stage: StoryStage, story: StoryItem, body: List<String>?) {
                     story.title,
                     Modifier
                         .onPlaced { title -> column?.let { large = it.localPositionOf(title, Offset.Zero) } }
-                        .graphicsLayer {
-                            val p = progress.value
-                            if (stage.hasCard) {
-                                // Starts exactly over the card's headline and grows to its own place.
-                                val rest = large - Offset(0f, scroll.value.toFloat())
-                                val start = stage.card.topLeft + small
-                                translationX = (start.x - rest.x) * (1f - p)
-                                translationY = (start.y - rest.y) * (1f - p)
-                                val scale = 1f / growth + (1f - 1f / growth) * p
-                                scaleX = scale
-                                scaleY = scale
-                                transformOrigin = TopLeft
-                                alpha = ramp(p, 0f, 0.4f)
-                            }
-                        }
+                        // On the way, the flying words stand in for it.
+                        .graphicsLayer { alpha = if (stage.hasCard && progress.value < 1f) 0f else 1f }
                         .semantics { heading() },
                     style = type.story,
+                    onTextLayout = { largeText = it },
                 )
                 Column(Modifier.arrives(stage)) {
                     BasicText(
@@ -154,15 +140,15 @@ private fun Story(stage: StoryStage, story: StoryItem, body: List<String>?) {
             )
         }
 
-        if (stage.hasCard) CardFace(stage, story, onTitle = { small = it }) { p ->
-            // Moves with the large headline, so there is always one of them to read.
-            val by = large - Offset(0f, scroll.value.toFloat()) - small
-            translationX = by.x * p
-            translationY = by.y * p
-            scaleX = 1f + (growth - 1f) * p
-            scaleY = scaleX
-            transformOrigin = TopLeft
-            alpha = 1f - ramp(p, 0.25f, 0.6f)
+        if (stage.hasCard) {
+            CardFace(stage, story, onTitle = { small = it }, onTitleText = { smallText = it })
+            FlyingHeadline(
+                progress = { progress.value },
+                small = { smallText },
+                large = { largeText },
+                from = { stage.card.topLeft + small },
+                to = { large - Offset(0f, scroll.value.toFloat()) },
+            )
         }
     }
 }
@@ -173,7 +159,7 @@ private fun CardFace(
     stage: StoryStage,
     story: StoryItem,
     onTitle: (Offset) -> Unit,
-    moveTitle: GraphicsLayerScope.(Float) -> Unit,
+    onTitleText: (TextLayoutResult) -> Unit,
 ) {
     var face by remember { mutableStateOf<LayoutCoordinates?>(null) }
     val fade = Modifier.graphicsLayer { alpha = 1f - ramp(stage.progress.value, 0f, 0.3f) }
@@ -194,7 +180,8 @@ private fun CardFace(
             others = fade,
             titleModifier = Modifier
                 .onPlaced { title -> face?.let { onTitle(it.localPositionOf(title, Offset.Zero)) } }
-                .graphicsLayer { moveTitle(stage.progress.value) },
+                .graphicsLayer { alpha = 0f },
+            onTitleText = onTitleText,
         )
         StorySummary(story, fade)
     }

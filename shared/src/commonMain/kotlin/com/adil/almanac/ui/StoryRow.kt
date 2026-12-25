@@ -30,6 +30,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.collapse
 import androidx.compose.ui.semantics.expand
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.dp
 import org.jetbrains.compose.resources.stringResource
 
@@ -95,6 +96,7 @@ fun StoryHead(
     modifier: Modifier = Modifier,
     others: Modifier = Modifier,
     titleModifier: Modifier = Modifier,
+    onTitleText: ((TextLayoutResult) -> Unit)? = null,
 ) = Row(modifier.fillMaxWidth().padding(start = 12.dp, top = 16.dp, end = 16.dp, bottom = 16.dp)) {
     BasicText(
         story.rank.toString(),
@@ -104,7 +106,7 @@ fun StoryHead(
         softWrap = false,
     )
     Column {
-        BasicText(story.title, titleModifier, style = type.headline, color = title)
+        BasicText(story.title, titleModifier, style = type.headline, color = title, onTextLayout = onTitleText)
         BasicText(story.meta, others.padding(top = 6.dp), style = type.small, color = { AlmanacColors.Small })
     }
 }
