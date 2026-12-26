@@ -18,9 +18,15 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
+
+/** After this, the reader is already doing something else. */
+private const val ARRIVING_MS = 5_000L
 
 @Immutable
 data class StoryItem(
@@ -87,6 +93,11 @@ class TodayViewModel(private val repository: EditionRepository, settings: Flow<S
 
     fun markRead(id: Long) {
         viewModelScope.launch { repository.markRead(id) }
+    }
+
+    /** A story that isn't in the saved edition may be in the one being fetched right now. */
+    suspend fun arriving(id: Long): StoryItem? = withTimeoutOrNull(ARRIVING_MS) {
+        state.mapNotNull { state -> (state as? TodayState.Ready)?.stories?.find { it.id == id } }.first()
     }
 
     /** Called whenever the app comes to the front. Quiet: the saved edition stays on screen. */

@@ -39,6 +39,19 @@
                 android:name="android.appwidget.provider"
                 android:resource="@xml/widget_today" />
         </receiver>
+        <!-- Firebase stays off until the reader turns alerts on. -->
+        <meta-data
+            android:name="firebase_messaging_auto_init_enabled"
+            android:value="false" />
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_channel_id"
+            android:value="breaking" />
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_icon"
+            android:resource="@drawable/listening_small" />
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_color"
+            android:resource="@color/alerts_gold" />
         <service
             android:exported="true"
             android:foregroundServiceType="mediaPlayback"

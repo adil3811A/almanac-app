@@ -1,6 +1,7 @@
 package com.adil.almanac
 
 import android.app.Application
+import com.adil.almanac.alerts.followAlerts
 import com.adil.almanac.audio.AndroidListening
 import com.adil.almanac.data.EditionRepository
 import com.adil.almanac.data.RepositorySource
@@ -26,6 +27,7 @@ class AlmanacApplication : Application(), RepositorySource {
         super.onCreate()
         stats = StatsSession(this)
         keepWidgetsFresh(this)
+        followAlerts(this, settings.alerts, if (BuildConfig.BUILD_TYPE == "release") "breaking" else "breaking-test")
     }
 
     private suspend fun sample() = assets.open("sample-edition.json").bufferedReader().use { it.readText() }

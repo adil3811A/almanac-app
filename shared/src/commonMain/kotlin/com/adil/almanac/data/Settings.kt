@@ -7,7 +7,10 @@ import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import okio.Path.Companion.toPath
 
 const val MIN_STORIES = 5
@@ -26,6 +29,9 @@ const val SETTINGS_FILE = "settings.preferences_pb"
 
 /** Everything the reader has chosen. It never leaves the phone. */
 class SettingsStore(private val store: DataStore<Preferences>) {
+    /** Whether the reader wants breaking news. */
+    val alerts: Flow<Boolean> = store.data.map { it[ALERTS] ?: false }.distinctUntilChanged()
+
     suspend fun load(): Settings = store.data.first().let {
         Settings(
             count = (it[COUNT] ?: 20).coerceIn(MIN_STORIES, MAX_STORIES),

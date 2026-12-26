@@ -10,12 +10,13 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import com.adil.almanac.alerts.ALERT_STORY
 import com.adil.almanac.widget.EXTRA_STORY
 import com.adil.almanac.widget.addTodayWidget
 import com.adil.almanac.widget.canAddWidget
 
 class MainActivity : ComponentActivity() {
-    /** The story tapped on the widget, until it is open. */
+    /** The story tapped on the widget or in an alert, until it is open. */
     private var asked by mutableStateOf<Long?>(null)
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -41,5 +42,6 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun storyIn(intent: Intent) =
-        if (intent.hasExtra(EXTRA_STORY)) intent.getLongExtra(EXTRA_STORY, 0L) else null
+        if (intent.hasExtra(EXTRA_STORY)) intent.getLongExtra(EXTRA_STORY, 0L)
+        else intent.getStringExtra(ALERT_STORY)?.toLongOrNull()
 }

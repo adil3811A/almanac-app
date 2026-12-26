@@ -56,7 +56,7 @@ private const val NO_STORY = -1L
  * @param addWidget null where the home screen can't add one.
  * @param onVersion a tap on the version name in Settings. Null where it does nothing.
  * @param listening null where stories can't be listened to yet.
- * @param asked the story tapped on the widget, null when there is none.
+ * @param asked the story tapped on the widget or in an alert, null when there is none.
  * @param onAsked called once that story has been dealt with.
  */
 @Composable
@@ -166,8 +166,9 @@ private fun Reader(
 
     if (restored && asked != null && state is TodayState.Ready) {
         LaunchedEffect(asked) {
-            // A widget can be older than the edition. Then the app just opens on today.
-            state.stories.find { it.id == asked }?.let {
+            // An alert can be newer than the saved edition, and a widget older. If the story doesn't come,
+            // the app just stays on today.
+            (state.stories.find { it.id == asked } ?: today.arriving(asked))?.let {
                 pickerOpen = false
                 settingsOpen = false
                 today.prepare(it.id)

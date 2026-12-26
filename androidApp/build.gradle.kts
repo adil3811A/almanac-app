@@ -3,7 +3,11 @@ import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 plugins {
     alias(libs.plugins.androidApplication)
     alias(libs.plugins.composeCompiler)
+    alias(libs.plugins.googleServices) apply false
 }
+
+// Not in Git. Without it the app builds and runs, but gets no alerts.
+if (file("google-services.json").exists()) apply(plugin = "com.google.gms.google-services")
 
 kotlin {
     compilerOptions {
@@ -59,6 +63,8 @@ android {
         // As fast as release, but talks to the local backend. Use it to judge smoothness on a phone.
         create("trial") {
             initWith(getByName("release"))
+            // Sits beside the real app on a phone, as "Almanac test".
+            applicationIdSuffix = ".test"
             buildConfigField("String", "BASE_URL", "\"http://localhost:8000\"")
             manifestPlaceholders["plainHttp"] = "true"
             signingConfig = signingConfigs.getByName("debug")
