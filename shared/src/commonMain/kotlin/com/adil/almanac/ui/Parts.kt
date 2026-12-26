@@ -38,6 +38,9 @@ enum class Glyph(val box: Float, val stroke: Float, data: String) {
     Search(20f, 1.6f, "M3.5 9a5.5 5.5 0 1 0 11 0a5.5 5.5 0 1 0 -11 0M13.2 13.2L17 17"),
     Clear(20f, 1.6f, "M5 5l10 10M15 5L5 15"),
     Bars(22f, 1.8f, "M3 14v4M7 9v9M11 4v9M15 9v9M19 14v4"),
+    /** The logo in two colours: the bars at the sides, and the tall one in the middle. */
+    SideBars(22f, 1.8f, "M3 14v4M7 9v9M15 9v9M19 14v4"),
+    MiddleBar(22f, 1.8f, "M11 4v14"),
     Next(20f, 0f, "M4 4l9 6-9 6zM14 4h2v12h-2z");
 
     val path = PathParser().parsePathString(data).toPath()

@@ -15,6 +15,7 @@ import almanac.shared.generated.resources.make_tab
 import almanac.shared.generated.resources.minutes
 import almanac.shared.generated.resources.not_now
 import almanac.shared.generated.resources.skip
+import almanac.shared.generated.resources.step_of
 import almanac.shared.generated.resources.widget_text
 import almanac.shared.generated.resources.widget_title
 import androidx.compose.animation.core.Animatable
@@ -51,6 +52,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.MotionDurationScale
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
@@ -58,8 +60,11 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -132,7 +137,17 @@ fun Onboarding(
             }
         }
         Box(Modifier.zIndex(2f).fillMaxWidth().statusBarsPadding().padding(start = 12.dp, end = 12.dp, top = 8.dp)) {
-            Canvas(Modifier.align(Alignment.Center).size((11 * steps.size - 8).dp, 20.dp)) {
+            val place = stringResource(Res.string.step_of, step + 1, steps.size)
+            Canvas(
+                Modifier
+                    .align(Alignment.Center)
+                    .size((11 * steps.size - 8).dp, 20.dp)
+                    // TalkBack reads it, and again on every new step.
+                    .semantics {
+                        contentDescription = place
+                        liveRegion = LiveRegionMode.Polite
+                    },
+            ) {
                 val width = 3.dp.toPx()
                 steps.indices.forEach { i ->
                     val height = (12f + 8f * (1f - abs(i - position.value)).coerceIn(0f, 1f)).dp.toPx()
@@ -220,7 +235,8 @@ private fun WidgetStep(today: TodayState.Ready?, onAdd: () -> Unit, onNext: () -
                     scope.launch {
                         launch { settle.animateTo(1f, almanacTween(560)) }
                         onAdd()
-                        delay(900)
+                        // Time to see it settle. Not needed when the phone's animations are off.
+                        if (coroutineContext[MotionDurationScale]?.scaleFactor != 0f) delay(900)
                         onNext()
                     }
                 }
@@ -246,7 +262,10 @@ private fun WidgetStep(today: TodayState.Ready?, onAdd: () -> Unit, onNext: () -
                 ) {
                     Row(Modifier.fillMaxWidth().padding(bottom = 6.dp), Arrangement.SpaceBetween) {
                         BasicText(today?.date.orEmpty(), style = type.headline)
-                        GlyphIcon(Glyph.Bars, 22.dp, AlmanacColors.Gold)
+                        Box {
+                            GlyphIcon(Glyph.SideBars, 22.dp, AlmanacColors.Text)
+                            GlyphIcon(Glyph.MiddleBar, 22.dp, AlmanacColors.Gold)
+                        }
                     }
                     // The real top three. Never made-up stories.
                     today?.stories?.take(3)?.forEachIndexed { i, story ->

@@ -18,6 +18,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.LifecycleResumeEffect
+import com.adil.almanac.alerts.ALERT_CHANNEL
 
 @Composable
 actual fun rememberAlertPermission(onAnswer: (allowed: Boolean, canAskAgain: Boolean) -> Unit): AlertPermission {
@@ -44,6 +45,7 @@ actual fun rememberAlertPermission(onAnswer: (allowed: Boolean, canAskAgain: Boo
 }
 
 private class AndroidAlertPermission(private val context: Context) : AlertPermission {
+    private val phone = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
     var show: () -> Unit = {}
     override var allowed by mutableStateOf(enabled())
         private set
@@ -55,15 +57,23 @@ private class AndroidAlertPermission(private val context: Context) : AlertPermis
     override fun ask() = show()
 
     override fun openPhoneSettings() {
-        val intent =
-            if (Build.VERSION.SDK_INT >= 26) {
-                Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
-            } else {
+        val intent = when {
+            Build.VERSION.SDK_INT < 26 ->
                 Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null))
-            }
+            // Only the breaking news is turned off, so lead the reader to that switch.
+            phone.areNotificationsEnabled() && channelOff() ->
+                Intent(Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS)
+                    .putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
+                    .putExtra(Settings.EXTRA_CHANNEL_ID, ALERT_CHANNEL)
+            else ->
+                Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
+        }
         runCatching { context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
     }
 
-    private fun enabled() =
-        (context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager).areNotificationsEnabled()
+    private fun enabled() = phone.areNotificationsEnabled() && !channelOff()
+
+    /** Android lets the reader turn off one kind of notification. It doesn't exist before the first yes. */
+    private fun channelOff() = Build.VERSION.SDK_INT >= 26 &&
+        phone.getNotificationChannel(ALERT_CHANNEL)?.importance == NotificationManager.IMPORTANCE_NONE
 }

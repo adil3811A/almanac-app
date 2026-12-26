@@ -166,9 +166,8 @@ private fun Reader(
 
     if (restored && asked != null && state is TodayState.Ready) {
         LaunchedEffect(asked) {
-            // An alert can be newer than the saved edition, and a widget older. If the story doesn't come,
-            // the app just stays on today.
-            (state.stories.find { it.id == asked } ?: today.arriving(asked))?.let {
+            // If the story can't be found, the app just stays on today.
+            (state.stories.find { it.id == asked } ?: today.find(asked))?.let {
                 pickerOpen = false
                 settingsOpen = false
                 today.prepare(it.id)

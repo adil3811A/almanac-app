@@ -49,6 +49,7 @@ private val Close = shrinkVertically(almanacTween(), Alignment.Top) + fadeOut(al
 fun StoryRow(
     story: StoryItem,
     open: Boolean,
+    playing: Boolean,
     glide: Boolean,
     onToggle: () -> Unit,
     onOpen: () -> Unit,
@@ -56,7 +57,7 @@ fun StoryRow(
     modifier: Modifier = Modifier,
 ) {
     val card = animateFloatAsState(if (open) 1f else 0f, almanacTween())
-    val rank = animateColorAsState(if (open) AlmanacColors.Gold else AlmanacColors.Rank, almanacTween())
+    val rank = animateColorAsState(if (open || playing) AlmanacColors.Gold else AlmanacColors.Rank, almanacTween())
     val title = animateColorAsState(
         if (story.read && !open) AlmanacColors.Read else AlmanacColors.Text, almanacTween(),
     )

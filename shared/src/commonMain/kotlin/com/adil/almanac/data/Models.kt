@@ -22,7 +22,7 @@ data class StoryDto(
     /** An https address on the publisher's site. Many stories have none. */
     @SerialName("image_url") val imageUrl: String? = null,
     val body: List<String> = emptyList(),
-    /** Companies and interests. The backend doesn't send them yet. */
+    /** Companies and topics, spelled as in [InterestGroups]. */
     val tags: List<String> = emptyList(),
 )
 

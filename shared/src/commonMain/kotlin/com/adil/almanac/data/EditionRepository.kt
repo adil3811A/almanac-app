@@ -6,6 +6,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -56,6 +57,25 @@ class EditionRepository(
     suspend fun body(id: Long): List<String>? = withContext(worker) {
         if (dao.body(id) == null) attempt { fetchBody(id) }
         dao.body(id)?.let { AlmanacJson.decodeFromString<List<String>>(it) }
+    }
+
+    /**
+     * A story asked for from outside the app, with its text. An alert can be newer than the saved edition,
+     * or about a story that has left it. Null if it can't be found.
+     */
+    suspend fun story(id: Long): Pair<Story, List<String>>? = withContext(worker) {
+        suspend fun saved() = edition.first()?.stories?.find { it.id == id }
+        val story = saved() ?: run {
+            refresh()
+            saved()
+        }
+        if (story != null) return@withContext story to body(id).orEmpty()
+        var found: Pair<Story, List<String>>? = null
+        attempt {
+            val dto = api.story(id)
+            found = dto.toRow(date = "").toStory(read = false) to dto.body
+        }
+        found
     }
 
     suspend fun markRead(id: Long) = dao.markRead(ReadRow(id))

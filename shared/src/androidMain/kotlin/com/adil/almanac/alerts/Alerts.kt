@@ -17,15 +17,15 @@ import kotlinx.coroutines.launch
 const val ALERT_STORY = "story"
 
 /** The same name as in the manifest and in the backend. */
-private const val CHANNEL = "breaking"
+internal const val ALERT_CHANNEL = "breaking"
 
 private val background = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
 /**
  * Joins and leaves the group that gets breaking news, as the switch in Settings says.
  *
- * Until the reader says yes, Firebase isn't told that this phone exists. Android shows the alerts by
- * itself, also while the app is closed.
+ * Until the reader says yes, Firebase isn't told that this phone exists. While the app isn't on the
+ * screen, Android shows the alerts by itself. Otherwise [AlertService] does.
  */
 fun followAlerts(context: Context, on: Flow<Boolean>, topic: String) {
     // A build without google-services.json works too, just without alerts.
@@ -51,7 +51,7 @@ fun followAlerts(context: Context, on: Flow<Boolean>, topic: String) {
 private fun addChannel(context: Context) {
     if (Build.VERSION.SDK_INT < 26) return
     val channel = NotificationChannel(
-        CHANNEL, context.getString(R.string.alerts_channel), NotificationManager.IMPORTANCE_HIGH,
+        ALERT_CHANNEL, context.getString(R.string.alerts_channel), NotificationManager.IMPORTANCE_HIGH,
     )
     context.getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
 }

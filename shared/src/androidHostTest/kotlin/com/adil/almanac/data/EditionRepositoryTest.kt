@@ -53,6 +53,24 @@ class EditionRepositoryTest {
     }
 
     @Test
+    fun findsAStoryThatHasLeftTheEdition() = runTest {
+        val repository = repository { request ->
+            when (request.url.encodedPath) {
+                "/v1/edition/today" -> respond(edition(1L to "A"))
+                "/v1/stories/7" -> respond("""{"id":7,"title":"Old","body":["One."],"audio_url":"/audio/7.mp3"}""")
+                else -> respond("", HttpStatusCode.NotFound)
+            }
+        }
+        val (story, body) = repository.story(7)!!
+        assertEquals("Old", story.title)
+        assertEquals("http://test/audio/7.mp3", story.audioUrl)
+        assertEquals(listOf("One."), body)
+        assertNull(repository.story(8))
+        // It doesn't slip into today's list.
+        assertEquals(listOf(1L), repository.edition.first()!!.stories.map { it.id })
+    }
+
+    @Test
     fun savesARealResponse() = runTest {
         val repository = repository { respond(sampleJson) }
         assertNull(repository.edition.first())

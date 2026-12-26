@@ -8,6 +8,7 @@ import com.adil.almanac.audio.Track
 import com.adil.almanac.data.Edition
 import com.adil.almanac.data.EditionRepository
 import com.adil.almanac.data.Settings
+import com.adil.almanac.data.Story
 import kotlin.time.Clock
 import kotlin.time.Instant
 import kotlinx.coroutines.Dispatchers
@@ -18,15 +19,13 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.filterNotNull
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOn
-import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 
 /** After this, the reader is already doing something else. */
-private const val ARRIVING_MS = 5_000L
+private const val FINDING_MS = 5_000L
 
 @Immutable
 data class StoryItem(
@@ -35,6 +34,7 @@ data class StoryItem(
     val title: String,
     /** Source and age: "Northwind blog, 2h ago". */
     val meta: String,
+    val source: String,
     val summary: String,
     val topic: String,
     val read: Boolean,
@@ -49,7 +49,7 @@ data class StoryItem(
 
 /** The stories that can be listened to, in the same order. */
 fun List<StoryItem>.tracks(): List<Track> = mapNotNull { story ->
-    story.audioUrl?.let { Track(story.id, story.title, story.meta, it) }
+    story.audioUrl?.let { Track(story.id, story.title, story.source, it) }
 }
 
 sealed interface TodayState {
@@ -95,9 +95,12 @@ class TodayViewModel(private val repository: EditionRepository, settings: Flow<S
         viewModelScope.launch { repository.markRead(id) }
     }
 
-    /** A story that isn't in the saved edition may be in the one being fetched right now. */
-    suspend fun arriving(id: Long): StoryItem? = withTimeoutOrNull(ARRIVING_MS) {
-        state.mapNotNull { state -> (state as? TodayState.Ready)?.stories?.find { it.id == id } }.first()
+    /** A story that isn't on the screen: past the reader's number of stories, newer or older. */
+    suspend fun find(id: Long): StoryItem? = withTimeoutOrNull(FINDING_MS) {
+        repository.story(id)?.let { (story, body) ->
+            if (body.isNotEmpty()) bodies[id] = body
+            story.toItem(Clock.System.now(), interests = emptySet())
+        }
     }
 
     /** Called whenever the app comes to the front. Quiet: the saved edition stays on screen. */
@@ -114,19 +117,20 @@ class TodayViewModel(private val repository: EditionRepository, settings: Flow<S
 
 private fun Edition.toReady(now: Instant, settings: Settings) = TodayState.Ready(
     date = dayAndMonth(date),
-    stories = stories.take(settings.count).map { story ->
-        StoryItem(
-            id = story.id,
-            rank = story.rank,
-            title = story.title,
-            meta = listOf(story.source, timeAgo(story.publishedAt, now)).filter { it.isNotEmpty() }.joinToString(", "),
-            summary = story.summary,
-            topic = story.topic,
-            read = story.read,
-            url = story.url,
-            forYou = story.tags.any { it in settings.interests },
-            imageUrl = story.imageUrl.orEmpty(),
-            audioUrl = story.audioUrl,
-        )
-    },
+    stories = stories.take(settings.count).map { it.toItem(now, settings.interests) },
+)
+
+private fun Story.toItem(now: Instant, interests: Set<String>) = StoryItem(
+    id = id,
+    rank = rank,
+    title = title,
+    meta = listOf(source, timeAgo(publishedAt, now)).filter { it.isNotEmpty() }.joinToString(", "),
+    source = source,
+    summary = summary,
+    topic = topic,
+    read = read,
+    url = url,
+    forYou = tags.any { it in interests },
+    imageUrl = imageUrl.orEmpty(),
+    audioUrl = audioUrl,
 )

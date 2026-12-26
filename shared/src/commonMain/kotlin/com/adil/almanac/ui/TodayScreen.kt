@@ -225,6 +225,7 @@ private fun Edition(
             StoryRow(
                 story = story,
                 open = story.id == open,
+                playing = story.id == now?.track?.id,
                 glide = glide,
                 onToggle = { openId = if (story.id == open) NONE else story.id },
                 onOpen = { stage.open(story) },
