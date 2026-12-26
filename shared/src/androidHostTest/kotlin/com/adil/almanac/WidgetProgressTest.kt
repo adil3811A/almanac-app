@@ -5,16 +5,23 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 class WidgetProgressTest {
-    private fun gold(read: Int, total: Int) = Today("2026-12-25", emptyList(), read, total).goldLines
+    private fun lines(read: List<Boolean>) = Today("2026-12-25", emptyList(), read).lines
+
+    private fun gold(read: Int, total: Int) = lines(List(total) { it < read }).also { assertEquals(10, it.size) }.count { it }
 
     @Test
-    fun linesTurnGoldWithTheStoriesRead() {
+    fun oneLinePerStory() {
+        assertEquals(listOf(false, true, false, false), lines(listOf(false, true, false, false)))
+        assertEquals(10, lines(List(10) { false }).size)
+        assertEquals(emptyList(), lines(emptyList()))
+    }
+
+    @Test
+    fun manyStoriesShareTenLines() {
         assertEquals(3, gold(15, 50)) // As in the design.
-        assertEquals(0, gold(0, 3))
-        assertEquals(3, gold(1, 3))
+        assertEquals(0, gold(0, 15))
         assertEquals(1, gold(1, 50))
         assertEquals(9, gold(49, 50))
-        assertEquals(10, gold(3, 3))
-        assertEquals(0, gold(0, 0))
+        assertEquals(10, gold(20, 20))
     }
 }

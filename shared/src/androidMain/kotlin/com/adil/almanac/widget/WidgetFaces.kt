@@ -105,9 +105,9 @@ class DayWidget : AlmanacWidget() {
             val day = today.date.substringAfterLast('-').trimStart('0')
             setPicture(
                 R.id.widget_date, words.headline(day, 38f, 36, room.width, 1, tracking = -0.02f),
-                "${dayAndMonth(today.date)}, ${today.read} of ${today.total} read",
+                "${dayAndMonth(today.date)}, ${today.read.count { it }} of ${today.read.size} read",
             )
-            setImageViewBitmap(R.id.widget_lines, words.lines(today.goldLines))
+            setImageViewBitmap(R.id.widget_lines, words.lines(today.lines))
         }
 }
 

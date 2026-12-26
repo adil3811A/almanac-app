@@ -38,9 +38,9 @@ internal class WidgetText(context: Context) {
         return draw(text, lineDp, ceil(paint.measureText(text)).toInt() + 1, 1, paint)
     }
 
-    /** The day's progress, 48 by 12, with a taller line at each end. */
-    fun lines(gold: Int): Bitmap {
-        val picture = Bitmap.createBitmap(px(48f), px(12f), Bitmap.Config.ARGB_8888)
+    /** The day's progress, 12 high, with a taller line at each end. True is gold. */
+    fun lines(gold: List<Boolean>): Bitmap {
+        val picture = Bitmap.createBitmap(px(5f * gold.size - 2f).coerceAtLeast(1), px(12f), Bitmap.Config.ARGB_8888)
         picture.density = resources.displayMetrics.densityDpi
         val canvas = Canvas(picture)
         canvas.scale(density, density)
@@ -48,10 +48,10 @@ internal class WidgetText(context: Context) {
             strokeWidth = 2f
             strokeCap = Paint.Cap.ROUND
         }
-        for (i in 0 until LINES) {
-            paint.color = if (i < gold) 0xFFCDAE74.toInt() else 0xFF6B6964.toInt()
+        for (i in gold.indices) {
+            paint.color = if (gold[i]) 0xFFCDAE74.toInt() else 0xFF6B6964.toInt()
             val x = 1.5f + 5f * i
-            canvas.drawLine(x, if (i == 0 || i == LINES - 1) 1f else 5f, x, 11f, paint)
+            canvas.drawLine(x, if (i == 0 || i == gold.lastIndex) 1f else 5f, x, 11f, paint)
         }
         return picture
     }
