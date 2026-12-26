@@ -1,7 +1,7 @@
 # Builds the iPhone app without signing it. See docs/iphone-build.md.
 name: iPhone app
 
-# Only by hand. A Mac costs about ten times as much of the free allowance as a Linux computer.
+# Only by hand: Actions, iPhone app, Run workflow. A Mac costs about ten times as much of the free allowance as a Linux computer.
 on:
   workflow_dispatch:
 
