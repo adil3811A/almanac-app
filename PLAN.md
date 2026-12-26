@@ -213,7 +213,7 @@ Builds: one at a time, never in parallel. Building `trial` next to Android Studi
 | Build | Backend | Use |
 |---|---|---|
 | `debug` | `localhost:8000`, or the saved sample | Writing code |
-| `trial` | Same as debug, but shrunk and optimised like release | Judging smoothness on the phone |
-| `release` | Public https address, still to be set | The store |
+| `trial` | Same as `release` | Judging smoothness on the phone. Installs as "Almanac test", beside the real app, and gets only test alerts |
+| `release` | `https://almanac-ai-news.web.app` | The store |
 
-`adb reverse tcp:8000 tcp:8000`, then `./gradlew :androidApp:installTrial`
+`./gradlew :androidApp:installTrial`. For `debug`, first run `adb reverse tcp:8000 tcp:8000`

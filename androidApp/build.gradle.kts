@@ -50,8 +50,8 @@ android {
             manifestPlaceholders["plainHttp"] = "true"
         }
         release {
-            // TODO before release (task 11): the public https address of the backend.
-            buildConfigField("String", "BASE_URL", "\"\"")
+            // Firebase Hosting. The backend uploads each edition there as plain files.
+            buildConfigField("String", "BASE_URL", "\"https://almanac-ai-news.web.app\"")
             manifestPlaceholders["plainHttp"] = "false"
             isMinifyEnabled = true
             isShrinkResources = true
@@ -60,13 +60,11 @@ android {
                 "proguard-rules.pro"
             )
         }
-        // As fast as release, but talks to the local backend. Use it to judge smoothness on a phone.
+        // The same as release, with test alerts and the sample edition. Use it to judge smoothness on a phone.
         create("trial") {
             initWith(getByName("release"))
             // Sits beside the real app on a phone, as "Almanac test".
             applicationIdSuffix = ".test"
-            buildConfigField("String", "BASE_URL", "\"http://localhost:8000\"")
-            manifestPlaceholders["plainHttp"] = "true"
             signingConfig = signingConfigs.getByName("debug")
             matchingFallbacks += "release"
         }
