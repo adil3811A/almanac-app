@@ -262,8 +262,8 @@ private fun PlayToday(now: NowPlaying?, modifier: Modifier, onClick: () -> Unit)
         now.playing -> Res.string.pause
         else -> Res.string.resume
     }
-    GlyphButton(
-        if (now?.playing == true) Glyph.Pause else Glyph.Play, stringResource(label), onClick, modifier,
+    PlayPauseButton(
+        now?.playing == true, stringResource(label), onClick, modifier,
         size = 20.dp, color = AlmanacColors.Background, fill = AlmanacColors.Gold,
     )
 }

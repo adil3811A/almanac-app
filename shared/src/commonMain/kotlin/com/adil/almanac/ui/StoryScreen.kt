@@ -7,6 +7,7 @@ import almanac.shared.generated.resources.listen
 import almanac.shared.generated.resources.pause
 import almanac.shared.generated.resources.read_original
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -74,6 +75,7 @@ import com.adil.almanac.audio.Listening
 import com.adil.almanac.audio.NowPlaying
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.first
+import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
 /** @param body null while it is being fetched, empty if it can't be. */
@@ -242,13 +244,24 @@ private fun Listen(playing: Boolean, modifier: Modifier, onClick: () -> Unit) = 
     Arrangement.spacedBy(8.dp),
     Alignment.CenterVertically,
 ) {
-    GlyphIcon(if (playing) Glyph.Pause else Glyph.Play, 18.dp, AlmanacColors.Gold)
-    BasicText(
-        stringResource(if (playing) Res.string.pause else Res.string.listen),
-        style = type.listen,
-        color = { AlmanacColors.Gold },
-    )
+    PlayPauseIcon(playing, 18.dp, AlmanacColors.Gold)
+    // The two words lie on top of each other, so the button keeps its width while they trade places.
+    val pause = animateFloatAsState(if (playing) 1f else 0f, almanacTween(320))
+    Box {
+        ListenWord(Res.string.listen, shown = !playing) { 1f - pause.value }
+        ListenWord(Res.string.pause, shown = playing) { pause.value }
+    }
 }
+
+@Composable
+private fun ListenWord(word: StringResource, shown: Boolean, alpha: () -> Float) = BasicText(
+    stringResource(word),
+    Modifier
+        .graphicsLayer { this.alpha = ramp(alpha(), 0.4f, 1f) }
+        .then(if (shown) Modifier else Modifier.clearAndSetSemantics {}),
+    style = type.listen,
+    color = { AlmanacColors.Gold },
+)
 
 /** A copy of the card, for the first moments of opening and the last of closing. */
 @Composable

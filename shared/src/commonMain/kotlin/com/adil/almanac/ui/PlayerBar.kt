@@ -117,8 +117,8 @@ fun PlayerBar(listening: Listening, now: NowPlaying?, modifier: Modifier = Modif
                     overflow = TextOverflow.Ellipsis,
                 )
             }
-            GlyphButton(
-                if (shown.playing) Glyph.Pause else Glyph.Play,
+            PlayPauseButton(
+                shown.playing,
                 stringResource(if (shown.playing) Res.string.pause else Res.string.resume),
                 listening::toggle,
             )
