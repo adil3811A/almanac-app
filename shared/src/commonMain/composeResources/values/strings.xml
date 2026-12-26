@@ -16,6 +16,9 @@
     <string name="caught_up">You’re all caught up</string>
     <string name="next_edition">The next edition arrives tomorrow morning.</string>
     <string name="close_story">Close story</string>
+    <string name="story_picture">Picture for this story</string>
+    <string name="expand_picture">Expand picture</string>
+    <string name="close_picture">Close picture</string>
     <string name="read_original">Read the original</string>
     <string name="body_missing">The full story couldn’t be loaded. You can still read the original.</string>
     <string name="back">Back</string>

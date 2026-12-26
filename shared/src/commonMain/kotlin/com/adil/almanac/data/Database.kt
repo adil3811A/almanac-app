@@ -35,6 +35,7 @@ data class StoryRow(
     val body: String? = null,
     /** A JSON list. */
     @ColumnInfo(defaultValue = "[]") val tags: String = "[]",
+    val imageUrl: String? = null,
 )
 
 /** Kept apart from the stories, so a rebuilt edition never loses reading progress. */
@@ -85,7 +86,7 @@ interface EditionDao {
     }
 }
 
-@Database(entities = [StoryRow::class, ReadRow::class, TagRow::class], version = 2, exportSchema = false)
+@Database(entities = [StoryRow::class, ReadRow::class, TagRow::class], version = 3, exportSchema = false)
 @ConstructedBy(AlmanacDatabaseConstructor::class)
 abstract class AlmanacDatabase : RoomDatabase() {
     abstract fun edition(): EditionDao
@@ -102,7 +103,18 @@ private object AddTags : Migration(1, 2) {
         connection.execSQL("ALTER TABLE stories ADD COLUMN tags TEXT NOT NULL DEFAULT '[]'")
 }
 
+/**
+ * Adds the pictures. Reading progress is kept. The tag is forgotten: with it the backend would answer
+ * "nothing new", and the saved edition would never get its pictures.
+ */
+internal object AddPictures : Migration(2, 3) {
+    override suspend fun migrate(connection: SQLiteConnection) {
+        connection.execSQL("ALTER TABLE stories ADD COLUMN imageUrl TEXT")
+        connection.execSQL("DELETE FROM edition_tag")
+    }
+}
+
 const val DATABASE_NAME = "almanac.db"
 
 fun RoomDatabase.Builder<AlmanacDatabase>.open(io: CoroutineDispatcher): AlmanacDatabase =
-    setDriver(BundledSQLiteDriver()).addMigrations(AddTags).setQueryCoroutineContext(io).build()
+    setDriver(BundledSQLiteDriver()).addMigrations(AddTags, AddPictures).setQueryCoroutineContext(io).build()

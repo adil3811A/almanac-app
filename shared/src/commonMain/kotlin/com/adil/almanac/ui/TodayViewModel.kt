@@ -34,6 +34,8 @@ data class StoryItem(
     val url: String,
     /** Carries one of the chosen interests. */
     val forYou: Boolean,
+    /** Empty if there is none. */
+    val imageUrl: String = "",
 )
 
 sealed interface TodayState {
@@ -104,6 +106,7 @@ private fun Edition.toReady(now: Instant, settings: Settings) = TodayState.Ready
             read = story.read,
             url = story.url,
             forYou = story.tags.any { it in settings.interests },
+            imageUrl = story.imageUrl.orEmpty(),
         )
     },
 )

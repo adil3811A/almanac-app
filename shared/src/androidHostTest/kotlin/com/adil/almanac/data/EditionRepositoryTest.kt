@@ -1,5 +1,7 @@
 package com.adil.almanac.data
 
+import androidx.sqlite.SQLiteConnection
+import androidx.sqlite.SQLiteStatement
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.MockRequestHandler
@@ -9,6 +11,7 @@ import io.ktor.http.HttpStatusCode
 import io.ktor.http.headersOf
 import java.io.File
 import java.io.IOException
+import java.lang.reflect.Proxy
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -107,6 +110,48 @@ class EditionRepositoryTest {
         assertEquals(2, bodyRequests, "Story 1 was already saved")
         repository.body(2)
         assertEquals(3, bodyRequests, "Story 2 was rewritten, so it is fetched again")
+    }
+
+    @Test
+    fun picturesAreOptional() = runTest {
+        val json = """{"date":"2026-12-26","stories":[{"id":1,"title":"A","rank":1,"image_url":"https://a.com/p.jpg"},
+            {"id":2,"title":"B","rank":2,"image_url":null},{"id":3,"title":"C","rank":3}]}"""
+        val repository = repository { respond(json) }
+        assertTrue(repository.refresh())
+        assertEquals(listOf("https://a.com/p.jpg", null, null), repository.edition.first()!!.stories.map { it.imageUrl })
+    }
+
+    @Test
+    fun aPictureThatArrivesLaterKeepsTheSavedFullStory() = runTest {
+        var picture = "null"
+        var bodies = 0
+        val repository = repository { request ->
+            if ("stories" in request.url.encodedPath) respond("""{"id":1,"title":"A","body":["One"]}""").also { bodies++ }
+            else respond("""{"date":"2026-12-26","stories":[{"id":1,"title":"A","rank":1,"image_url":$picture}]}""")
+        }
+        repository.refresh()
+        repository.fetchBodies()
+        picture = "\"https://a.com/p.jpg\""
+        repository.refresh()
+        assertEquals("https://a.com/p.jpg", repository.edition.first()!!.stories.single().imageUrl)
+        assertEquals(listOf("One"), repository.body(1))
+        assertEquals(1, bodies)
+    }
+
+    /** Runs on the commands only: the phone's own SQLite isn't available in this test. */
+    @Test
+    fun theUpdateKeepsReadingProgressAndForgetsTheTag() = runTest {
+        val commands = mutableListOf<String>()
+        AddPictures.migrate(object : SQLiteConnection {
+            override fun prepare(sql: String): SQLiteStatement {
+                commands += sql
+                return Proxy.newProxyInstance(javaClass.classLoader, arrayOf(SQLiteStatement::class.java)) { _, method, _ ->
+                    if (method.returnType == Boolean::class.java) false else null
+                } as SQLiteStatement
+            }
+            override fun close() = Unit
+        })
+        assertEquals(listOf("ALTER TABLE stories ADD COLUMN imageUrl TEXT", "DELETE FROM edition_tag"), commands)
     }
 
     @Test

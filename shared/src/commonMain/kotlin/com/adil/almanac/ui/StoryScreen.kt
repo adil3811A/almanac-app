@@ -20,7 +20,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.pager.HorizontalPager
@@ -37,6 +37,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
@@ -115,14 +116,28 @@ private fun Story(
         stage.turnTo(pages[pager.currentPage])
         stage.close()
     }
-    BackSwipe(stage.isOpen, onProgress = stage::pull, onCancel = stage::letGo, onBack = close)
+    val scope = rememberCoroutineScope()
+    val pictures = remember { PictureStage(scope) }
+    val backdrop = rememberBackdrop()
+    var whole by remember { mutableStateOf<LayoutCoordinates?>(null) }
+    var bar by remember { mutableStateOf(0f) }
+    val expand = { picture: Picture, place: LayoutCoordinates ->
+        val open = settled && stage.isOpen && !pager.isScrollInProgress
+        whole?.takeIf { it.isAttached && open }?.let {
+            pictures.open(picture, it.localBoundingBoxOf(place, clipBounds = false))
+        }
+        Unit
+    }
+    // An expanded picture takes the back swipe first.
+    BackSwipe(stage.isOpen && !pictures.isOpen, onProgress = stage::pull, onCancel = stage::letGo, onBack = close)
 
-    val insets = WindowInsets.statusBars.union(WindowInsets.displayCutout).asPaddingValues()
+    val insets = WindowInsets.systemBars.union(WindowInsets.displayCutout).asPaddingValues()
     val top = insets.calculateTopPadding() + 8.dp
 
     Box(
         Modifier
             .fillMaxSize()
+            .onPlaced { whole = it }
             .graphicsLayer {
                 val p = progress.value
                 if (!stage.hasCard) alpha = p
@@ -133,32 +148,42 @@ private fun Story(
             // While it closes, touches already belong to the list.
             .then(if (stage.isOpen) Modifier.pointerInput(Unit) {} else Modifier.clearAndSetSemantics {}),
     ) {
-        HorizontalPager(
-            pager,
-            Modifier.fillMaxSize(),
-            // The neighbours are laid out once the story has arrived, ready before a finger moves them.
-            beyondViewportPageCount = if (arrived) 1 else 0,
-            userScrollEnabled = settled && stage.isOpen,
-            key = { pages[it].id },
-        ) { page ->
-            val item = pages[page]
-            LaunchedEffect(item.id) { onPrepare(item.id) }
-            Page(stage, item, body(item.id), headlines.getValue(item.id), top)
-        }
-
         Box(
             Modifier
-                .arrives(stage)
-                .fillMaxWidth()
-                .background(AlmanacColors.Background)
-                .padding(start = 12.dp, end = 12.dp, top = top, bottom = 8.dp),
+                .fillMaxSize()
+                .behind(pictures, backdrop)
+                // TalkBack must not reach the page behind a picture.
+                .then(if (pictures.isOpen) Modifier.clearAndSetSemantics {} else Modifier),
         ) {
-            // "Listen" joins it on the right in task 9.
-            GlyphButton(
-                Glyph.Down, stringResource(Res.string.close_story), close,
-                size = 20.dp, fill = AlmanacColors.Card,
-            )
+            HorizontalPager(
+                pager,
+                Modifier.fillMaxSize(),
+                // The neighbours are laid out once the story has arrived, ready before a finger moves them.
+                beyondViewportPageCount = if (arrived) 1 else 0,
+                userScrollEnabled = settled && stage.isOpen,
+                key = { pages[it].id },
+            ) { page ->
+                val item = pages[page]
+                LaunchedEffect(item.id) { onPrepare(item.id) }
+                Page(stage, item, body(item.id), headlines.getValue(item.id), top, pictures, expand)
+            }
+
+            Box(
+                Modifier
+                    .onPlaced { bar = it.size.height.toFloat() }
+                    .arrives(stage)
+                    .fillMaxWidth()
+                    .background(AlmanacColors.Background)
+                    .padding(start = 12.dp, end = 12.dp, top = top, bottom = 8.dp),
+            ) {
+                // "Listen" joins it on the right in task 9.
+                GlyphButton(
+                    Glyph.Down, stringResource(Res.string.close_story), close,
+                    size = 20.dp, fill = AlmanacColors.Card,
+                )
+            }
         }
+        ExpandedPicture(pictures, backdrop, insets, bar = { bar })
 
         if (stage.hasCard) {
             CardFace(stage, story, onTitle = { small = it }, onTitleText = { smallText = it })
@@ -177,7 +202,10 @@ private fun Story(
 }
 
 @Composable
-private fun Page(stage: StoryStage, story: StoryItem, body: List<String>?, headline: Headline, top: Dp) {
+private fun Page(
+    stage: StoryStage, story: StoryItem, body: List<String>?, headline: Headline, top: Dp,
+    pictures: PictureStage, onPicture: (Picture, LayoutCoordinates) -> Unit,
+) {
     val scroll = rememberScrollState()
     SideEffect { headline.scroll = scroll }
     Column(Modifier.fillMaxSize().verticalScroll(scroll)) {
@@ -202,6 +230,7 @@ private fun Page(stage: StoryStage, story: StoryItem, body: List<String>?, headl
                 BasicText(
                     story.meta, Modifier.padding(top = 16.dp), style = type.label, color = { AlmanacColors.Small },
                 )
+                StoryPicture(stage, story, pictures, onPicture, Modifier.padding(top = 24.dp))
                 BasicText(story.summary, Modifier.padding(top = 28.dp), style = type.opening)
                 Body(stage, body)
                 if (story.url.startsWith("http")) Original(story.url)

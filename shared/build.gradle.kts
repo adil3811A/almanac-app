@@ -63,6 +63,8 @@ kotlin {
             implementation(libs.kotlinx.coroutines.core)
             implementation(libs.kotlinx.serialization.json)
             implementation(libs.ktor.client.core)
+            implementation(libs.coil.compose)
+            implementation(libs.coil.network.ktor)
             implementation(libs.datastore.preferences)
             implementation(libs.room.runtime)
             implementation(libs.sqlite.bundled)

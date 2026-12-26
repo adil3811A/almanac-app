@@ -64,6 +64,8 @@ It is a FastAPI project on the same Mac. **Read its real API before writing the 
 - `GET /v1/stories/{id}`: the full story
 - `GET /audio/{id}.mp3`: the audio
 
+Both story addresses also return `image_url`: the `https` address of the story's picture, or null. See "Story pictures".
+
 What to expect today:
 
 - Story text is still filler. That is fine for building screens.
@@ -102,6 +104,63 @@ const val AlmanacMs = 420
 | Rolling number | One column of digits per place, each sliding to its digit in 520 ms, with soft edges |
 | Progress lines | Draw all of them in one `Canvas`. Turn gold with a fade |
 | Player bar | Slides up from the bottom |
+| Story picture | Grows from its place in the story while the page behind it blurs. See "Story pictures" |
+
+## Story pictures
+
+Added 26 December 2026. The backend adds `image_url` at the same time, in another session. The name is agreed, so neither has to wait for the other.
+
+**What Adil wants:** tap a picture in a story and it expands, but not to full screen, while everything behind it blurs. Very smooth, clean and animated. This matters most to him in the UI.
+
+### The data
+
+- `image_url` is an `https` address or null, in both the edition and the full story. An older backend doesn't send it at all, which means the same as null.
+- The picture stays on the publisher's site, so it can be slow, large (up to about 2 MB seen), or gone. Most are about 1200 x 630 or 1600 x 900, but don't rely on it.
+- About half the main stories will have none, because some news sites block the backend and Hugging Face's generated cards are left out.
+
+### In the full story
+
+- The picture sits between the source line and the summary, as wide as the text, with rounded corners.
+- Its space is reserved from the start at a fixed shape, so text never jumps when it arrives. It fades in.
+- No picture, no internet or a failed load: show a plain card with the Almanac logo in the same space. It can't be tapped.
+- It arrives with the rest of the page while the card grows into the story. Loading must not disturb that movement.
+- Pictures are for the full story only. The list on Today stays as it is.
+
+### Tap to expand
+
+- The picture grows from exactly where it is to the centre of the screen: whole picture visible, a margin on every side, never full screen.
+- Everything behind it blurs and darkens a little, including the close button.
+- Tap the picture, tap outside it, or go back, and it returns to its place. Android's back gesture closes the picture first, then the story.
+- Use `AlmanacEase` and `AlmanacMs`. One `Animatable` from 0 to 1 drives everything, as `StoryStage` does, so a tap halfway turns it round from where it is.
+- While it is open, the page doesn't scroll and swiping doesn't change the story.
+- With animations turned off, it opens and closes at once.
+- TalkBack: the picture is a button ("Expand picture"), and the page behind it is hidden from TalkBack while it is open.
+
+### Keeping it smooth
+
+- Don't animate the blur's strength. That redraws the blur every frame. Blur the page once at a fixed strength, then fade the blurred copy in over the sharp page.
+- Move the picture with `graphicsLayer` only, so nothing is laid out again on the way.
+- Load it once at the expanded size and use the same bitmap for both, so it never changes or flashes halfway. Decode off the main thread and keep it cached on the phone.
+- Judge it with the `trial` build on Adil's phone.
+
+### Older phones
+
+Compose's blur needs Android 12 (API 31), and the app supports Android 7 (API 24). On older phones, darken the page more strongly instead. The movement stays the same.
+
+### Files
+
+| File | Change |
+|---|---|
+| `data/Models.kt` | `image_url` in `StoryDto`, `imageUrl` in `Story`, both optional |
+| `data/Database.kt` | An `imageUrl` column, and a migration from version 2 to 3 that keeps reading progress. It must also clear the saved edition tag, or the backend answers "nothing new" and the pictures never arrive |
+| `data/EditionRepository.kt` | Carry it from the backend to the screens |
+| `ui/StoryScreen.kt` | The picture in `Page`, the expanded picture above the pager in `Story`, and the back order |
+| A new file in `ui/` | The movement, built like `StoryStage.kt` |
+| `gradle/libs.versions.toml`, `shared/build.gradle.kts` | An image library. Coil is the likely choice: check its current version and that it works with this Ktor and Compose Multiplatform |
+
+`ui/StoryScreen.kt` is a busy file. Before starting, check the other working copies (`git worktree list`) for unfinished changes.
+
+Add tests for: a story with and without `image_url`, a backend that doesn't send it, and the database update keeping reading progress.
 
 ## Tasks
 
@@ -119,6 +178,7 @@ Do them in order. Each one ends with something Adil can see on his phone. **Stop
 - [ ] **10. Alerts.** Firebase group, permission after "Yes, let me know", tap opens the story. Needs Adil's Firebase file.
 - [ ] **11. Release.** Shrinking on, baseline profile, privacy policy link, signed bundle for closed testing.
 - [ ] **12. Three smaller widgets.** First update, unless there is time.
+- [ ] **13. Story pictures.** The picture in the full story, and tap to expand. Doesn't depend on tasks 5 to 12, so it can be done at any time after task 4. **Stop: Adil checks the animation.** Built on the branch `story-pictures`. Not yet seen on a phone, so not ticked.
 
 ## Behaviour that is easy to get wrong
 

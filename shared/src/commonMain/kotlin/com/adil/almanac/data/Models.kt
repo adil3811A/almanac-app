@@ -19,6 +19,8 @@ data class StoryDto(
     @SerialName("published_at") val publishedAt: String = "",
     val topic: String = "",
     @SerialName("audio_url") val audioUrl: String? = null,
+    /** An https address on the publisher's site. Many stories have none. */
+    @SerialName("image_url") val imageUrl: String? = null,
     val body: List<String> = emptyList(),
     /** Companies and interests. The backend doesn't send them yet. */
     val tags: List<String> = emptyList(),
@@ -45,4 +47,5 @@ data class Story(
     val audioUrl: String?,
     val read: Boolean,
     val tags: List<String> = emptyList(),
+    val imageUrl: String? = null,
 )
