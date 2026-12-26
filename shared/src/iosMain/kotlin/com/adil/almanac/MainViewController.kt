@@ -7,7 +7,8 @@ import com.adil.almanac.data.documents
 import com.adil.almanac.data.openSettings
 import platform.Foundation.NSBundle
 
-private val repository by lazy { createRepository("http://localhost:8000") }
+// Firebase Hosting, the same as in the Android app. The backend uploads each edition there.
+private val repository by lazy { createRepository("https://almanac-ai-news.web.app") }
 private val settings by lazy { openSettings("$documents/$SETTINGS_FILE") }
 
 private val version = NSBundle.mainBundle.objectForInfoDictionaryKey("CFBundleShortVersionString") as? String ?: ""
