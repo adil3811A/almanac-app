@@ -1,0 +1,91 @@
+# Builds the iPhone app without signing it. See docs/iphone-build.md.
+name: iPhone app
+
+# Only by hand. A Mac costs about ten times as much of the free allowance as a Linux computer.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: iphone
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  # The version that Kotlin 2.5.0 is tested with. Check both together:
+  # https://kotlinlang.org/docs/multiplatform/multiplatform-compatibility-guide.html
+  DEVELOPER_DIR: /Applications/Xcode_27.0.app/Contents/Developer
+
+jobs:
+  build:
+    runs-on: xcode-27
+    # Also the limit on cost: 45 minutes are $2.79 of the free $12 a month.
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: zulu # As in gradle/gradle-daemon-jvm.properties.
+          java-version: "21"
+      - name: Bring back the downloads
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.gradle/caches/modules-2
+            ~/.gradle/wrapper
+            ~/.konan
+          key: iphone-${{ hashFiles('gradle/libs.versions.toml', 'gradle/wrapper/gradle-wrapper.properties') }}
+      - name: Give Gradle enough memory
+        # Putting the whole app together needs more than on the laptop. This file wins over the project's own.
+        run: |
+          mkdir -p ~/.gradle
+          printf '%s\n' 'org.gradle.jvmargs=-Xmx4g -Dfile.encoding=UTF-8' 'org.gradle.workers.max=2' >> ~/.gradle/gradle.properties
+
+      - name: Build
+        # Xcode starts Gradle by itself for the Kotlin part.
+        run: |
+          xcodebuild -version
+          set -o pipefail
+          xcodebuild build \
+            -project iosApp/iosApp.xcodeproj -target iosApp -configuration Release -sdk iphoneos \
+            SYMROOT="$RUNNER_TEMP/products" OBJROOT="$RUNNER_TEMP/objects" \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            | tee "$RUNNER_TEMP/xcodebuild.log" | grep -vE '^    (cd|export|builtin-)'
+      - name: Check the app
+        run: |
+          app="$RUNNER_TEMP/products/Release-iphoneos/Almanac.app"
+          test -d "$app"
+          lipo -archs "$app/Almanac" | grep -qx arm64
+          # The app has no letters without its fonts. They come from the Kotlin part.
+          test -n "$(find "$app" -name newsreader.ttf)" || { echo "::error::The fonts are missing"; exit 1; }
+          if [ -e "$app/embedded.mobileprovision" ]; then echo "::error::The app is signed"; exit 1; fi
+          /usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' -c 'Print :MinimumOSVersion' "$app/Info.plist"
+      - name: Pack it
+        # An IPA is a zip with the app in a folder named Payload.
+        run: |
+          mkdir -p "$RUNNER_TEMP/ipa/Payload" out
+          cp -R "$RUNNER_TEMP/products/Release-iphoneos/Almanac.app" "$RUNNER_TEMP/ipa/Payload/"
+          cd "$RUNNER_TEMP/ipa"
+          zip -qry "$GITHUB_WORKSPACE/out/Almanac-unsigned.ipa" Payload
+          ls -lh "$GITHUB_WORKSPACE/out"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: Almanac-unsigned-ipa
+          path: out/Almanac-unsigned.ipa
+          if-no-files-found: error
+          retention-days: 7
+      - name: Keep the build's report when it fails
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: xcodebuild-log
+          path: ${{ runner.temp }}/xcodebuild.log
+          if-no-files-found: ignore
+          retention-days: 3
