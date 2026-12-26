@@ -3,8 +3,11 @@ package com.adil.almanac.ui
 import almanac.shared.generated.resources.Res
 import almanac.shared.generated.resources.body_missing
 import almanac.shared.generated.resources.close_story
+import almanac.shared.generated.resources.listen
+import almanac.shared.generated.resources.pause
 import almanac.shared.generated.resources.read_original
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -26,10 +29,12 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.derivedStateOf
@@ -37,7 +42,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
@@ -68,14 +72,24 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import com.adil.almanac.audio.Listening
+import com.adil.almanac.audio.NowPlaying
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.first
+import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
 /** @param body null while it is being fetched, empty if it can't be. */
 @Composable
-fun StoryOverlay(stage: StoryStage, body: (Long) -> List<String>?, onPrepare: (Long) -> Unit) {
+fun StoryOverlay(
+    stage: StoryStage,
+    body: (Long) -> List<String>?,
+    onPrepare: (Long) -> Unit,
+    listening: Listening? = null,
+    now: NowPlaying? = null,
+) {
     val story = stage.story ?: return
-    key(stage.visit) { Story(stage, story, body, onPrepare) }
+    key(stage.visit) { Story(stage, story, body, onPrepare, listening, now) }
 }
 
 /** Where the headline rests inside one full story, for the way back to its card. */
@@ -91,6 +105,8 @@ private fun Story(
     story: StoryItem,
     body: (Long) -> List<String>?,
     onPrepare: (Long) -> Unit,
+    listening: Listening?,
+    now: NowPlaying?,
 ) {
     val progress = stage.progress
     val pages = stage.pages
@@ -110,14 +126,15 @@ private fun Story(
     var small by remember { mutableStateOf(Offset.Zero) }
     var smallText by remember { mutableStateOf<TextLayoutResult?>(null) }
 
-    LaunchedEffect(pager) { snapshotFlow { pager.settledPage }.collect { stage.turnTo(pages[it]) } }
+    // The first page is the story that was opened, so only the pages after it are a turn.
+    LaunchedEffect(pager) { snapshotFlow { pager.settledPage }.drop(1).collect { stage.turnTo(pages[it]) } }
     // A swipe may still be gliding. The story that fills most of the screen is the one to close.
     val close = {
         stage.turnTo(pages[pager.currentPage])
         stage.close()
     }
-    val scope = rememberCoroutineScope()
-    val pictures = remember { PictureStage(scope) }
+    val pictures = stage.pictures
+    DisposableEffect(Unit) { onDispose(pictures::putBack) }
     val backdrop = rememberBackdrop()
     var whole by remember { mutableStateOf<LayoutCoordinates?>(null) }
     var bar by remember { mutableStateOf(0f) }
@@ -165,7 +182,7 @@ private fun Story(
             ) { page ->
                 val item = pages[page]
                 LaunchedEffect(item.id) { onPrepare(item.id) }
-                Page(stage, item, body(item.id), headlines.getValue(item.id), top, pictures, expand)
+                Page(stage, item, body(item.id), headlines.getValue(item.id), top, if (now != null) PlayerBarSpace else 0.dp, pictures, expand)
             }
 
             Box(
@@ -176,11 +193,17 @@ private fun Story(
                     .background(AlmanacColors.Background)
                     .padding(start = 12.dp, end = 12.dp, top = top, bottom = 8.dp),
             ) {
-                // "Listen" joins it on the right in task 9.
                 GlyphButton(
                     Glyph.Down, stringResource(Res.string.close_story), close,
                     size = 20.dp, fill = AlmanacColors.Card,
                 )
+                if (listening != null && story.audioUrl != null) {
+                    val on = now?.track?.id == story.id
+                    Listen(on && now?.playing == true, Modifier.align(Alignment.CenterEnd)) {
+                        // Carries on with the stories after this one.
+                        if (on) listening.toggle() else listening.play(pages.tracks(), story.id)
+                    }
+                }
             }
         }
         ExpandedPicture(pictures, backdrop, insets, bar = { bar })
@@ -203,7 +226,7 @@ private fun Story(
 
 @Composable
 private fun Page(
-    stage: StoryStage, story: StoryItem, body: List<String>?, headline: Headline, top: Dp,
+    stage: StoryStage, story: StoryItem, body: List<String>?, headline: Headline, top: Dp, below: Dp,
     pictures: PictureStage, onPicture: (Picture, LayoutCoordinates) -> Unit,
 ) {
     val scroll = rememberScrollState()
@@ -214,7 +237,7 @@ private fun Page(
             Modifier
                 .onPlaced { column = it }
                 .padding(start = 24.dp, end = 24.dp, top = top + 76.dp)
-                .padding(bottom = 40.dp + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()),
+                .padding(bottom = 40.dp + below + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()),
         ) {
             BasicText(
                 story.title,
@@ -238,6 +261,36 @@ private fun Page(
         }
     }
 }
+
+@Composable
+private fun Listen(playing: Boolean, modifier: Modifier, onClick: () -> Unit) = Row(
+    modifier
+        .heightIn(min = 48.dp)
+        .clip(CircleShape)
+        .background(AlmanacColors.Card)
+        .clickable(role = Role.Button, onClick = onClick)
+        .padding(start = 14.dp, end = 18.dp),
+    Arrangement.spacedBy(8.dp),
+    Alignment.CenterVertically,
+) {
+    PlayPauseIcon(playing, 18.dp, AlmanacColors.Gold)
+    // The two words lie on top of each other, so the button keeps its width while they trade places.
+    val pause = animateFloatAsState(if (playing) 1f else 0f, almanacTween(320))
+    Box {
+        ListenWord(Res.string.listen, shown = !playing) { 1f - pause.value }
+        ListenWord(Res.string.pause, shown = playing) { pause.value }
+    }
+}
+
+@Composable
+private fun ListenWord(word: StringResource, shown: Boolean, alpha: () -> Float) = BasicText(
+    stringResource(word),
+    Modifier
+        .graphicsLayer { this.alpha = ramp(alpha(), 0.4f, 1f) }
+        .then(if (shown) Modifier else Modifier.clearAndSetSemantics {}),
+    style = type.listen,
+    color = { AlmanacColors.Gold },
+)
 
 /** A copy of the card, for the first moments of opening and the last of closing. */
 @Composable

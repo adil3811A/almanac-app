@@ -48,6 +48,8 @@ kotlin {
             implementation(libs.compose.uiTooling)
             implementation(libs.ktor.client.okhttp)
             implementation(libs.androidx.activity.compose)
+            implementation(libs.media3.exoplayer)
+            implementation(libs.media3.session)
         }
         iosMain.dependencies {
             implementation(libs.ktor.client.darwin)

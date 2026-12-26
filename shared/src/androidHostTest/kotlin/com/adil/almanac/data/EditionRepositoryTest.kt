@@ -37,6 +37,21 @@ class EditionRepositoryTest {
         sample?.let { { it } },
     )
 
+    private val audio = """{"date":"2026-12-26","stories":[
+        {"id":1,"title":"A","audio_url":"/audio/1.mp3"},
+        {"id":2,"title":"B","audio_url":"https://cdn.test/2.mp3"},
+        {"id":3,"title":"C","audio_url":null},{"id":4,"title":"D","audio_url":""},{"id":5,"title":"E"}]}"""
+
+    @Test
+    fun findsTheAudioAndLeavesOutStoriesWithoutAny() = runTest {
+        val repository = repository { respond(audio) }
+        repository.refresh()
+        assertEquals(
+            listOf("http://test/audio/1.mp3", "https://cdn.test/2.mp3", null, null, null),
+            repository.edition.first()!!.stories.map { it.audioUrl },
+        )
+    }
+
     @Test
     fun savesARealResponse() = runTest {
         val repository = repository { respond(sampleJson) }

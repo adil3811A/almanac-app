@@ -30,6 +30,7 @@ object AlmanacColors {
     val SelectedTopic = Color(0xFF262625)
     val HeldTopic = Color(0xFF3A3A38)
     val Field = Color(0xFF1F1F1E)
+    val Player = Color(0xFF2A2A28)
     val SwitchOff = Color(0xFF3A3936)
     val Home = Color(0xFF3A424C)
     val HomeSlot = Color(0xFF333A43)
@@ -73,6 +74,8 @@ class AlmanacType(
     val choice: TextStyle,
     val button: TextStyle,
     val alert: TextStyle,
+    val playing: TextStyle,
+    val listen: TextStyle,
 )
 
 private val LocalType = staticCompositionLocalOf<AlmanacType> { error("Wrap the screen in AlmanacTheme") }
@@ -110,6 +113,8 @@ fun AlmanacTheme(content: @Composable () -> Unit) {
             choice = style(sans, 16.sp, 22.sp, FontWeight.Medium),
             button = style(sans, 17.sp, 24.sp, FontWeight.SemiBold),
             alert = style(sans, 16.sp, 22.sp, FontWeight.SemiBold),
+            playing = style(text, 17.sp, 22.sp),
+            listen = style(sans, 15.sp, 20.sp, FontWeight.Medium),
         )
     }
     CompositionLocalProvider(LocalType provides styles, LocalIndication provides PressGlow, content = content)

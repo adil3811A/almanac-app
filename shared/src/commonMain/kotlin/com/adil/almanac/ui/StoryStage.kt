@@ -26,6 +26,8 @@ import kotlinx.coroutines.launch
 @Stable
 class StoryStage(private val scope: CoroutineScope, private val onRead: (Long) -> Unit) {
     val progress = Animatable(0f)
+    /** The expanded picture, above the open story. */
+    val pictures = PictureStage(scope)
     var story by mutableStateOf<StoryItem?>(null)
         private set
     /** True as soon as a story is opened, false as soon as it is closed. */
@@ -83,6 +85,15 @@ class StoryStage(private val scope: CoroutineScope, private val onRead: (Long) -
         story = item
         isOpen = true
         scope.launch(start = CoroutineStart.UNDISPATCHED) { progress.snapTo(1f) }
+    }
+
+    /** Opens a story asked for from outside the app. Over another open story, it takes its place at once. */
+    fun show(item: StoryItem) {
+        if (!isOpen) return open(item)
+        if (item.id == story?.id) return
+        from = null
+        restore(item, visit + 1)
+        onRead(item.id)
     }
 
     private fun begin(item: StoryItem) {

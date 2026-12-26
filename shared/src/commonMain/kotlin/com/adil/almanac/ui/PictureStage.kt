@@ -62,6 +62,13 @@ class PictureStage(private val scope: CoroutineScope) {
         }
     }
 
+    /** Without the movement, when its story leaves the screen. */
+    fun putBack() {
+        isOpen = false
+        picture = null
+        scope.launch(start = CoroutineStart.UNDISPATCHED) { progress.snapTo(0f) }
+    }
+
     fun toggle() {
         val picture = picture ?: return
         if (isOpen) close() else open(picture, from)

@@ -53,4 +53,11 @@
     <string name="ask_text">Only for news that matters. Never more than one a day, and never at night.</string>
     <string name="ask_yes">Yes, let me know</string>
     <string name="ask_no">Maybe later</string>
+    <string name="listen">Listen</string>
+    <string name="listen_today">Listen to today</string>
+    <string name="pause">Pause</string>
+    <string name="resume">Resume</string>
+    <string name="next_story">Next story</string>
+    <string name="now_playing">Now playing</string>
+    <string name="cant_play">Couldn’t play this one. Tap play to try again.</string>
 </resources>

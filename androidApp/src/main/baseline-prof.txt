@@ -1,0 +1,8 @@
+# Compiled when the app is installed, so the first time a screen opens is as smooth as the second.
+# The libraries bring their own profiles. These lines add Almanac's screens.
+HSPLcom/adil/almanac/**->**(**)**
+Lcom/adil/almanac/**;
+HSPLalmanac/shared/generated/resources/**->**(**)**
+Lalmanac/shared/generated/resources/**;
+HSPLorg/jetbrains/compose/resources/**->**(**)**
+Lorg/jetbrains/compose/resources/**;

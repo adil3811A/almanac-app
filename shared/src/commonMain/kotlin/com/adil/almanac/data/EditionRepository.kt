@@ -74,6 +74,12 @@ class EditionRepository(
         dao.replaceEdition(rows, etag)
     }
 
+    private fun StoryRow.toStory(read: Boolean) = Story(
+        id, rank, title, summary, source, url, publishedAt, topic,
+        audioUrl = audioUrl?.takeIf { it.isNotBlank() }?.let(api::address),
+        read = read, tags = AlmanacJson.decodeFromString(tags), imageUrl = imageUrl,
+    )
+
     private inline fun attempt(block: () -> Unit): Boolean = try {
         block()
         true
@@ -86,6 +92,3 @@ class EditionRepository(
 
 private fun StoryDto.toRow(date: String) =
     StoryRow(id, date, rank, title, summary, source, url, publishedAt, topic, audioUrl, tags = AlmanacJson.encodeToString(tags), imageUrl = imageUrl)
-
-private fun StoryRow.toStory(read: Boolean) =
-    Story(id, rank, title, summary, source, url, publishedAt, topic, audioUrl, read, AlmanacJson.decodeFromString(tags), imageUrl)

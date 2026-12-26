@@ -4,6 +4,7 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.adil.almanac.audio.Track
 import com.adil.almanac.data.Edition
 import com.adil.almanac.data.EditionRepository
 import com.adil.almanac.data.Settings
@@ -36,7 +37,14 @@ data class StoryItem(
     val forYou: Boolean,
     /** Empty if there is none. */
     val imageUrl: String = "",
+    /** Null when it can't be listened to. */
+    val audioUrl: String? = null,
 )
+
+/** The stories that can be listened to, in the same order. */
+fun List<StoryItem>.tracks(): List<Track> = mapNotNull { story ->
+    story.audioUrl?.let { Track(story.id, story.title, story.meta, it) }
+}
 
 sealed interface TodayState {
     data object Loading : TodayState
@@ -107,6 +115,7 @@ private fun Edition.toReady(now: Instant, settings: Settings) = TodayState.Ready
             url = story.url,
             forYou = story.tags.any { it in settings.interests },
             imageUrl = story.imageUrl.orEmpty(),
+            audioUrl = story.audioUrl,
         )
     },
 )

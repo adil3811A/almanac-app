@@ -59,6 +59,18 @@ class PictureStageTest {
     }
 
     @Test
+    fun putBackHalfwayLeavesNothingBehind() = runTest {
+        val stage = stage()
+        stage.open(picture, Slot)
+        advanceTimeBy(100)
+        stage.putBack()
+        advanceUntilIdle()
+        assertEquals(0f, stage.progress.value)
+        assertNull(stage.picture)
+        assertFalse(stage.isOpen)
+    }
+
+    @Test
     fun aTapHalfwayTurnsItRoundWithoutAJump() = runTest {
         val stage = stage()
         stage.open(picture, Slot)
