@@ -11,7 +11,7 @@ import android.os.Bundle
 import android.view.View
 import android.widget.RemoteViews
 import com.adil.almanac.data.Edition
-import com.adil.almanac.data.EditionRepository
+import com.adil.almanac.data.RepositorySource
 import com.adil.almanac.shared.R
 import com.adil.almanac.ui.dayAndMonth
 import kotlinx.coroutines.CoroutineScope
@@ -22,11 +22,6 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
-
-/** Implemented by the application, because Android creates the widget without the app's screens. */
-interface WidgetSource {
-    val repository: EditionRepository
-}
 
 /** The story a tap on the widget asks for. */
 const val EXTRA_STORY = "com.adil.almanac.STORY"
@@ -51,7 +46,7 @@ private val background = CoroutineScope(SupervisorJob() + Dispatchers.Default)
  */
 class TodayWidget : AppWidgetProvider() {
     override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
-        val source = context.applicationContext as? WidgetSource ?: return
+        val source = context.applicationContext as? RepositorySource ?: return
         val pending = goAsync()
         background.launch {
             try {
@@ -67,7 +62,7 @@ class TodayWidget : AppWidgetProvider() {
 
     /** The reader has made the widget larger or smaller. */
     override fun onAppWidgetOptionsChanged(context: Context, manager: AppWidgetManager, id: Int, options: Bundle) {
-        val source = context.applicationContext as? WidgetSource ?: return
+        val source = context.applicationContext as? RepositorySource ?: return
         val pending = goAsync()
         background.launch {
             try {
@@ -83,7 +78,7 @@ class TodayWidget : AppWidgetProvider() {
 private data class Room(val width: Int, val height: Int)
 
 /** Redraws the widgets whenever the app saves a different top three. */
-fun <T> keepWidgetsFresh(app: T) where T : Context, T : WidgetSource {
+fun <T> keepWidgetsFresh(app: T) where T : Context, T : RepositorySource {
     background.launch {
         app.repository.edition
             .map { edition -> edition?.copy(stories = edition.stories.take(STORIES).map { it.copy(read = false) }) }

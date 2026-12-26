@@ -30,7 +30,7 @@ class MainActivity : ComponentActivity() {
         setContent {
             App(
                 app.repository, app.settings, addWidget, BuildConfig.VERSION_NAME, onVersion = app.stats::toggle,
-                asked = asked, onAsked = { asked = null },
+                asked = asked, onAsked = { asked = null }, listening = app.listening,
             )
         }
     }

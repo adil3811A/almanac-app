@@ -20,6 +20,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -27,6 +28,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.adil.almanac.audio.Listening
 import com.adil.almanac.data.EditionRepository
 import com.adil.almanac.data.Settings
 import com.adil.almanac.data.SettingsStore
@@ -36,6 +38,7 @@ import com.adil.almanac.ui.Glyph
 import com.adil.almanac.ui.GlyphButton
 import com.adil.almanac.ui.Onboarding
 import com.adil.almanac.ui.Picker
+import com.adil.almanac.ui.PlayerBar
 import com.adil.almanac.ui.SettingsScreen
 import com.adil.almanac.ui.SettingsViewModel
 import com.adil.almanac.ui.SlideOver
@@ -52,6 +55,7 @@ private const val NO_STORY = -1L
 /**
  * @param addWidget null where the home screen can't add one.
  * @param onVersion a tap on the version name in Settings. Null where it does nothing.
+ * @param listening null where stories can't be listened to yet.
  * @param asked the story tapped on the widget, null when there is none.
  * @param onAsked called once that story has been dealt with.
  */
@@ -64,6 +68,7 @@ fun App(
     onVersion: (() -> Unit)?,
     asked: Long? = null,
     onAsked: () -> Unit = {},
+    listening: Listening? = null,
 ) = AlmanacTheme {
     val choices = viewModel { SettingsViewModel(store) }
     val today = viewModel { TodayViewModel(repository, choices.settings) }
@@ -74,7 +79,7 @@ fun App(
         onPauseOrDispose { }
     }
     Box(Modifier.fillMaxSize().background(AlmanacColors.Background)) {
-        settings?.let { Screens(it, state, choices, today, addWidget, version, onVersion, asked, onAsked) }
+        settings?.let { Screens(it, state, choices, today, addWidget, version, onVersion, asked, onAsked, listening) }
     }
 }
 
@@ -89,6 +94,7 @@ private fun Screens(
     onVersion: (() -> Unit)?,
     asked: Long?,
     onAsked: () -> Unit,
+    listening: Listening?,
 ) {
     // The app rises over the last onboarding step. A returning reader sees it at once.
     val welcomed = rememberSaveable { !settings.onboarded }
@@ -112,7 +118,7 @@ private fun Screens(
                 alpha = entrance.value
                 translationY = (1f - entrance.value) * 32.dp.toPx()
             },
-        ) { Reader(settings, state, choices, today, welcomed, version, onVersion, asked, onAsked) }
+        ) { Reader(settings, state, choices, today, welcomed, version, onVersion, asked, onAsked, listening) }
     }
 }
 
@@ -127,8 +133,10 @@ private fun Reader(
     onVersion: (() -> Unit)?,
     asked: Long?,
     onAsked: () -> Unit,
+    listening: Listening?,
 ) {
     val scope = rememberCoroutineScope()
+    val now = listening?.now?.collectAsStateWithLifecycle()?.value
     val stage = remember { StoryStage(scope, today::markRead) }
     var settingsOpen by rememberSaveable { mutableStateOf(false) }
     var pickerOpen by rememberSaveable { mutableStateOf(false) }
@@ -181,9 +189,14 @@ private fun Reader(
             onPrepare = today::prepare,
             onSettings = { settingsOpen = true },
             onRetry = today::refresh,
+            listening = listening,
+            now = now,
         )
     }
-    StoryOverlay(stage, today::body, today::prepare)
+    StoryOverlay(stage, today::body, today::prepare, listening, now)
+    if (listening != null) {
+        Box(hiddenWhen(settingsOpen).fillMaxSize(), Alignment.BottomCenter) { PlayerBar(listening, now) }
+    }
     SlideOver(settingsOpen, onBack = { settingsOpen = false }, covered = pickerOpen) {
         Box(hiddenWhen(pickerOpen)) {
             SettingsScreen(

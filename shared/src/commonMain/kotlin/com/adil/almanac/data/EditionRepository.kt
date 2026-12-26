@@ -14,12 +14,14 @@ import kotlinx.coroutines.withContext
 /**
  * The saved edition is the only thing the screens see. The network just updates it.
  *
- * [sample] gives a saved response for builds that must work without the backend.
+ * [sample] gives a saved response for builds that must work without the backend, and [sampleAudio] a
+ * recording for stories that have none.
  */
 class EditionRepository(
     private val api: AlmanacApi,
     private val dao: EditionDao,
     private val sample: (suspend () -> String)? = null,
+    private val sampleAudio: String? = null,
     private val worker: CoroutineDispatcher = Dispatchers.Default,
 ) {
     private val refreshing = Mutex()
@@ -74,6 +76,12 @@ class EditionRepository(
         dao.replaceEdition(rows, etag)
     }
 
+    private fun StoryRow.toStory(read: Boolean) = Story(
+        id, rank, title, summary, source, url, publishedAt, topic,
+        audioUrl = audioUrl?.takeIf { it.isNotBlank() }?.let(api::address) ?: sampleAudio,
+        read = read, tags = AlmanacJson.decodeFromString(tags),
+    )
+
     private inline fun attempt(block: () -> Unit): Boolean = try {
         block()
         true
@@ -86,6 +94,3 @@ class EditionRepository(
 
 private fun StoryDto.toRow(date: String) =
     StoryRow(id, date, rank, title, summary, source, url, publishedAt, topic, audioUrl, tags = AlmanacJson.encodeToString(tags))
-
-private fun StoryRow.toStory(read: Boolean) =
-    Story(id, rank, title, summary, source, url, publishedAt, topic, audioUrl, read, AlmanacJson.decodeFromString(tags))

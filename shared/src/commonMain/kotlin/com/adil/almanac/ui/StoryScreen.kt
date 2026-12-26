@@ -3,6 +3,8 @@ package com.adil.almanac.ui
 import almanac.shared.generated.resources.Res
 import almanac.shared.generated.resources.body_missing
 import almanac.shared.generated.resources.close_story
+import almanac.shared.generated.resources.listen
+import almanac.shared.generated.resources.pause
 import almanac.shared.generated.resources.read_original
 import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.ScrollState
@@ -26,6 +28,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.verticalScroll
@@ -67,15 +70,23 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import com.adil.almanac.audio.Listening
+import com.adil.almanac.audio.NowPlaying
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.first
 import org.jetbrains.compose.resources.stringResource
 
 /** @param body null while it is being fetched, empty if it can't be. */
 @Composable
-fun StoryOverlay(stage: StoryStage, body: (Long) -> List<String>?, onPrepare: (Long) -> Unit) {
+fun StoryOverlay(
+    stage: StoryStage,
+    body: (Long) -> List<String>?,
+    onPrepare: (Long) -> Unit,
+    listening: Listening? = null,
+    now: NowPlaying? = null,
+) {
     val story = stage.story ?: return
-    key(stage.visit) { Story(stage, story, body, onPrepare) }
+    key(stage.visit) { Story(stage, story, body, onPrepare, listening, now) }
 }
 
 /** Where the headline rests inside one full story, for the way back to its card. */
@@ -91,6 +102,8 @@ private fun Story(
     story: StoryItem,
     body: (Long) -> List<String>?,
     onPrepare: (Long) -> Unit,
+    listening: Listening?,
+    now: NowPlaying?,
 ) {
     val progress = stage.progress
     val pages = stage.pages
@@ -145,7 +158,7 @@ private fun Story(
         ) { page ->
             val item = pages[page]
             LaunchedEffect(item.id) { onPrepare(item.id) }
-            Page(stage, item, body(item.id), headlines.getValue(item.id), top)
+            Page(stage, item, body(item.id), headlines.getValue(item.id), top, if (now != null) PlayerBarSpace else 0.dp)
         }
 
         Box(
@@ -155,11 +168,17 @@ private fun Story(
                 .background(AlmanacColors.Background)
                 .padding(start = 12.dp, end = 12.dp, top = top, bottom = 8.dp),
         ) {
-            // "Listen" joins it on the right in task 9.
             GlyphButton(
                 Glyph.Down, stringResource(Res.string.close_story), close,
                 size = 20.dp, fill = AlmanacColors.Card,
             )
+            if (listening != null && story.audioUrl != null) {
+                val on = now?.track?.id == story.id
+                Listen(on && now?.playing == true, Modifier.align(Alignment.CenterEnd)) {
+                    // Carries on with the stories after this one.
+                    if (on) listening.toggle() else listening.play(pages.tracks(), story.id)
+                }
+            }
         }
 
         if (stage.hasCard) {
@@ -179,7 +198,7 @@ private fun Story(
 }
 
 @Composable
-private fun Page(stage: StoryStage, story: StoryItem, body: List<String>?, headline: Headline, top: Dp) {
+private fun Page(stage: StoryStage, story: StoryItem, body: List<String>?, headline: Headline, top: Dp, below: Dp) {
     val scroll = rememberScrollState()
     SideEffect { headline.scroll = scroll }
     Column(Modifier.fillMaxSize().verticalScroll(scroll)) {
@@ -188,7 +207,7 @@ private fun Page(stage: StoryStage, story: StoryItem, body: List<String>?, headl
             Modifier
                 .onPlaced { column = it }
                 .padding(start = 24.dp, end = 24.dp, top = top + 76.dp)
-                .padding(bottom = 40.dp + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()),
+                .padding(bottom = 40.dp + below + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()),
         ) {
             BasicText(
                 story.title,
@@ -210,6 +229,25 @@ private fun Page(stage: StoryStage, story: StoryItem, body: List<String>?, headl
             }
         }
     }
+}
+
+@Composable
+private fun Listen(playing: Boolean, modifier: Modifier, onClick: () -> Unit) = Row(
+    modifier
+        .heightIn(min = 48.dp)
+        .clip(CircleShape)
+        .background(AlmanacColors.Card)
+        .clickable(role = Role.Button, onClick = onClick)
+        .padding(start = 14.dp, end = 18.dp),
+    Arrangement.spacedBy(8.dp),
+    Alignment.CenterVertically,
+) {
+    GlyphIcon(if (playing) Glyph.Pause else Glyph.Play, 18.dp, AlmanacColors.Gold)
+    BasicText(
+        stringResource(if (playing) Res.string.pause else Res.string.listen),
+        style = type.listen,
+        color = { AlmanacColors.Gold },
+    )
 }
 
 /** A copy of the card, for the first moments of opening and the last of closing. */

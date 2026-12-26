@@ -2,9 +2,12 @@ package com.adil.almanac.ui
 
 import almanac.shared.generated.resources.Res
 import almanac.shared.generated.resources.cant_load
+import almanac.shared.generated.resources.listen_today
+import almanac.shared.generated.resources.pause
 import almanac.shared.generated.resources.quiet_for_you
 import almanac.shared.generated.resources.quiet_topic
 import almanac.shared.generated.resources.read_count
+import almanac.shared.generated.resources.resume
 import almanac.shared.generated.resources.settings
 import almanac.shared.generated.resources.try_again
 import androidx.compose.foundation.background
@@ -56,6 +59,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import kotlin.math.roundToInt
 import kotlinx.coroutines.delay
+import com.adil.almanac.audio.Listening
+import com.adil.almanac.audio.NowPlaying
 import org.jetbrains.compose.resources.stringResource
 
 private const val NOT_CHOSEN = -1L
@@ -73,6 +78,8 @@ fun TodayScreen(
     onPrepare: (Long) -> Unit,
     onSettings: () -> Unit,
     onRetry: () -> Unit,
+    listening: Listening? = null,
+    now: NowPlaying? = null,
 ) {
     Box(
         Modifier
@@ -95,7 +102,7 @@ fun TodayScreen(
         when (state) {
             TodayState.Loading -> Unit
             TodayState.Unreachable -> Unreachable(onRetry)
-            is TodayState.Ready -> Edition(state, stage, forYou, startOnForYou, onPrepare, onSettings)
+            is TodayState.Ready -> Edition(state, stage, forYou, startOnForYou, onPrepare, onSettings, listening, now)
         }
     }
 }
@@ -108,6 +115,8 @@ private fun Edition(
     startOnForYou: Boolean,
     onPrepare: (Long) -> Unit,
     onSettings: () -> Unit,
+    listening: Listening?,
+    now: NowPlaying?,
 ) {
     var picked by rememberSaveable {
         // An empty tab would be a poor welcome, so For you comes first only when it has something.
@@ -168,7 +177,7 @@ private fun Edition(
         Modifier.fillMaxSize(),
         list,
         contentPadding = PaddingValues(
-            bottom = 32.dp + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding(),
+            bottom = 32.dp + (if (now != null) PlayerBarSpace else 0.dp) + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding(),
         ),
     ) {
         item(key = "date", contentType = "date") {
@@ -180,6 +189,12 @@ private fun Edition(
                 GlyphButton(
                     Glyph.Settings, stringResource(Res.string.settings), onSettings, color = AlmanacColors.Soft,
                 )
+                val tracks = remember(shown) { shown.tracks() }
+                if (listening != null && (now != null || tracks.isNotEmpty())) {
+                    PlayToday(now, Modifier.padding(start = 4.dp, end = 8.dp)) {
+                        if (now != null) listening.toggle() else listening.play(tracks, tracks.first().id)
+                    }
+                }
             }
         }
         // Stays at the top, so the lines never slide away from under the finger.
@@ -237,6 +252,20 @@ private fun Edition(
             }
         }
     }
+}
+
+/** Plays the chosen topic from the top. While something is on, it pauses and resumes that. */
+@Composable
+private fun PlayToday(now: NowPlaying?, modifier: Modifier, onClick: () -> Unit) {
+    val label = when {
+        now == null -> Res.string.listen_today
+        now.playing -> Res.string.pause
+        else -> Res.string.resume
+    }
+    GlyphButton(
+        if (now?.playing == true) Glyph.Pause else Glyph.Play, stringResource(label), onClick, modifier,
+        size = 20.dp, color = AlmanacColors.Background, fill = AlmanacColors.Gold,
+    )
 }
 
 /** The date. While the lines are dragged, the name of the story under the finger instead. */

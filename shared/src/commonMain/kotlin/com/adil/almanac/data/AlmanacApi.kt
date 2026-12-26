@@ -19,6 +19,9 @@ class AlmanacApi(client: HttpClient, private val baseUrl: String) {
         }
     }
 
+    /** The backend may give only a path, such as /audio/12.mp3. */
+    fun address(url: String) = if (url.startsWith("/")) baseUrl + url else url
+
     /** Null means nothing changed since [etag]. */
     suspend fun today(etag: String?): FetchedEdition? {
         val response = client.get("$baseUrl/v1/edition/today") {

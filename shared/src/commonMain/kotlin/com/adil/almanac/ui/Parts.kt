@@ -18,6 +18,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.Fill
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.vector.PathParser
@@ -27,7 +28,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
-/** The design's line icons, drawn on a square of [box] units. */
+/** The design's icons, drawn on a square of [box] units. Without a [stroke] they are filled. */
 enum class Glyph(val box: Float, val stroke: Float, data: String) {
     Settings(22f, 1.7f, "M3 7h8M17 7h2M3 15h2M11 15h8M11.4 7a2.6 2.6 0 1 0 5.2 0a2.6 2.6 0 1 0 -5.2 0M5.4 15a2.6 2.6 0 1 0 5.2 0a2.6 2.6 0 1 0 -5.2 0"),
     Down(20f, 1.6f, "M5 8l5 5 5-5"),
@@ -36,7 +37,10 @@ enum class Glyph(val box: Float, val stroke: Float, data: String) {
     Out(18f, 1.6f, "M5 13l8-8M6.5 5H13v6.5"),
     Search(20f, 1.6f, "M3.5 9a5.5 5.5 0 1 0 11 0a5.5 5.5 0 1 0 -11 0M13.2 13.2L17 17"),
     Clear(20f, 1.6f, "M5 5l10 10M15 5L5 15"),
-    Bars(22f, 1.8f, "M3 14v4M7 9v9M11 4v9M15 9v9M19 14v4");
+    Bars(22f, 1.8f, "M3 14v4M7 9v9M11 4v9M15 9v9M19 14v4"),
+    Play(20f, 0f, "M6 3.5l11 6.5-11 6.5z"),
+    Pause(20f, 0f, "M5 4h3.5v12H5zM11.5 4H15v12h-3.5z"),
+    Next(20f, 0f, "M4 4l9 6-9 6zM14 4h2v12h-2z");
 
     val path = PathParser().parsePathString(data).toPath()
 }
@@ -45,7 +49,8 @@ enum class Glyph(val box: Float, val stroke: Float, data: String) {
 fun GlyphIcon(glyph: Glyph, size: Dp, color: Color, modifier: Modifier = Modifier) {
     Canvas(modifier.size(size)) {
         scale(this.size.width / glyph.box, Offset.Zero) {
-            drawPath(glyph.path, color, style = Stroke(glyph.stroke, cap = StrokeCap.Round, join = StrokeJoin.Round))
+            val style = if (glyph.stroke == 0f) Fill else Stroke(glyph.stroke, cap = StrokeCap.Round, join = StrokeJoin.Round)
+            drawPath(glyph.path, color, style = style)
         }
     }
 }
