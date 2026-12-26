@@ -32,6 +32,9 @@ class SettingsStore(private val store: DataStore<Preferences>) {
     /** Whether the reader wants breaking news. */
     val alerts: Flow<Boolean> = store.data.map { it[ALERTS] ?: false }.distinctUntilChanged()
 
+    /** Stories a day. */
+    val count: Flow<Int> = store.data.map { (it[COUNT] ?: 20).coerceIn(MIN_STORIES, MAX_STORIES) }.distinctUntilChanged()
+
     suspend fun load(): Settings = store.data.first().let {
         Settings(
             count = (it[COUNT] ?: 20).coerceIn(MIN_STORIES, MAX_STORIES),

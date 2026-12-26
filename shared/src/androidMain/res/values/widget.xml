@@ -1,5 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="widget_name">Today’s top stories</string>
+    <string name="widget_square">Date and top story</string>
+    <string name="widget_wide">Top story</string>
+    <string name="widget_day">Date and progress</string>
     <string name="widget_empty">Open Almanac to load today’s stories.</string>
 </resources>

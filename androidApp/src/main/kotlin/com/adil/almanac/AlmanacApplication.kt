@@ -23,6 +23,8 @@ class AlmanacApplication : Application(), RepositorySource {
 
     val settings by lazy { openSettings(filesDir.resolve(SETTINGS_FILE).path) }
 
+    override val storiesADay get() = settings.count
+
     override fun onCreate() {
         super.onCreate()
         stats = StatsSession(this)

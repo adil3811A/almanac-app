@@ -7,8 +7,8 @@
     android:clipToOutline="true"
     android:orientation="vertical"
     android:paddingHorizontal="20dp"
-    android:paddingTop="16dp"
-    android:paddingBottom="10dp">
+    android:paddingTop="18dp"
+    android:paddingBottom="12dp">
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -20,7 +20,8 @@
         <ImageView
             android:id="@+id/widget_date"
             android:layout_width="0dp"
-            android:layout_height="32dp"
+            android:layout_height="wrap_content"
+            android:minHeight="28dp"
             android:layout_weight="1"
             android:contentDescription="Almanac"
             android:scaleType="matrix" />
@@ -47,14 +48,11 @@
         android:orientation="horizontal"
         android:visibility="gone">
 
-        <TextView
+        <ImageView
             android:id="@+id/widget_rank_1"
             android:layout_width="26dp"
             android:layout_height="wrap_content"
-            android:gravity="top"
-            android:paddingTop="3dp"
-            android:textColor="#CDAE74"
-            android:textSize="14sp" />
+            android:scaleType="matrix" />
 
         <ImageView
             android:id="@+id/widget_title_1"
@@ -71,14 +69,11 @@
         android:orientation="horizontal"
         android:visibility="gone">
 
-        <TextView
+        <ImageView
             android:id="@+id/widget_rank_2"
             android:layout_width="26dp"
             android:layout_height="wrap_content"
-            android:gravity="top"
-            android:paddingTop="3dp"
-            android:textColor="#9A9791"
-            android:textSize="14sp" />
+            android:scaleType="matrix" />
 
         <ImageView
             android:id="@+id/widget_title_2"
@@ -95,14 +90,11 @@
         android:orientation="horizontal"
         android:visibility="gone">
 
-        <TextView
+        <ImageView
             android:id="@+id/widget_rank_3"
             android:layout_width="26dp"
             android:layout_height="wrap_content"
-            android:gravity="top"
-            android:paddingTop="3dp"
-            android:textColor="#9A9791"
-            android:textSize="14sp" />
+            android:scaleType="matrix" />
 
         <ImageView
             android:id="@+id/widget_title_3"
