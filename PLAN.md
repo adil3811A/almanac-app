@@ -178,7 +178,7 @@ Do them in order. Each one ends with something Adil can see on his phone. **Stop
 - [ ] **10. Alerts.** Firebase group, permission after "Yes, let me know", tap opens the story. Needs Adil's Firebase file.
 - [ ] **11. Release.** Shrinking on, baseline profile, privacy policy link, signed bundle for closed testing.
 - [ ] **12. Three smaller widgets.** First update, unless there is time.
-- [ ] **13. Story pictures.** The picture in the full story, and tap to expand. Doesn't depend on tasks 5 to 12, so it can be done at any time after task 4. **Stop: Adil checks the animation.** Built on the branch `story-pictures`. Not yet seen on a phone, so not ticked.
+- [x] **13. Story pictures.** The picture in the full story, and tap to expand. Doesn't depend on tasks 5 to 12, so it can be done at any time after task 4. **Stop: Adil checks the animation.** Checked by Adil on his phone, 26 December 2026.
 
 ## Behaviour that is easy to get wrong
 
