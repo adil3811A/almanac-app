@@ -1,3 +1,4 @@
+import java.util.Properties
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
@@ -8,6 +9,11 @@ plugins {
 
 // Not in Git. Without it the app builds and runs, but gets no alerts.
 if (file("google-services.json").exists()) apply(plugin = "com.google.gms.google-services")
+
+// The Play upload key. Not in Git either. Without it the release bundle is built unsigned.
+val signing = Properties().apply {
+    rootProject.file("keystore.properties").takeIf { it.exists() }?.inputStream()?.use(::load)
+}
 
 kotlin {
     compilerOptions {
@@ -35,12 +41,20 @@ android {
         applicationId = "com.adil.almanac"
         minSdk = libs.versions.android.minSdk.get().toInt()
         targetSdk = libs.versions.android.targetSdk.get().toInt()
-        versionCode = 2
-        versionName = "1.0.1"
+        versionCode = 3
+        versionName = "1.0.2"
     }
     packaging {
         resources {
             excludes += "/META-INF/{AL2.0,LGPL2.1}"
+        }
+    }
+    signingConfigs {
+        if (!signing.isEmpty) create("upload") {
+            storeFile = rootProject.file(signing.getProperty("storeFile"))
+            storePassword = signing.getProperty("storePassword")
+            keyAlias = signing.getProperty("keyAlias")
+            keyPassword = signing.getProperty("keyPassword")
         }
     }
     buildTypes {
@@ -50,6 +64,7 @@ android {
             manifestPlaceholders["plainHttp"] = "true"
         }
         release {
+            signingConfig = signingConfigs.findByName("upload")
             // Firebase Hosting. The backend uploads each edition there as plain files.
             buildConfigField("String", "BASE_URL", "\"https://almanac-ai-news.web.app\"")
             manifestPlaceholders["plainHttp"] = "false"

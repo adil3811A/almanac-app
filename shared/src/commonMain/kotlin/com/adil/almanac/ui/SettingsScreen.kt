@@ -8,6 +8,7 @@ import almanac.shared.generated.resources.back
 import almanac.shared.generated.resources.interests
 import almanac.shared.generated.resources.none_yet
 import almanac.shared.generated.resources.privacy_note
+import almanac.shared.generated.resources.privacy_policy
 import almanac.shared.generated.resources.settings
 import almanac.shared.generated.resources.show_stats
 import almanac.shared.generated.resources.stories_a_day
@@ -45,6 +46,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -52,6 +54,8 @@ import androidx.compose.ui.unit.dp
 import com.adil.almanac.data.Settings
 import com.adil.almanac.data.inPickerOrder
 import org.jetbrains.compose.resources.stringResource
+
+private const val PRIVACY_POLICY = "https://sites.google.com/view/almanacprivecypolicy/home"
 
 @Composable
 fun SettingsScreen(
@@ -137,6 +141,15 @@ fun SettingsScreen(
                     style = type.note,
                     color = { AlmanacColors.Small },
                 )
+                val browser = LocalUriHandler.current
+                Box(
+                    Modifier
+                        .heightIn(min = 48.dp)
+                        .clickable(role = Role.Button) { runCatching { browser.openUri(PRIVACY_POLICY) } },
+                    Alignment.CenterStart,
+                ) {
+                    BasicText(stringResource(Res.string.privacy_policy), style = type.note, color = { AlmanacColors.Gold })
+                }
                 BasicText(
                     stringResource(Res.string.version, version),
                     Modifier
