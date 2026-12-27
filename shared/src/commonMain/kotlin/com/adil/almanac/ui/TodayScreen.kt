@@ -74,12 +74,12 @@ fun TodayScreen(
     state: TodayState,
     stage: StoryStage,
     forYou: Boolean,
-    startOnForYou: Boolean,
     onPrepare: (Long) -> Unit,
     onSettings: () -> Unit,
     onRetry: () -> Unit,
     listening: Listening? = null,
     now: NowPlaying? = null,
+    tour: Tour? = null,
 ) {
     Box(
         Modifier
@@ -102,7 +102,7 @@ fun TodayScreen(
         when (state) {
             TodayState.Loading -> Unit
             TodayState.Unreachable -> Unreachable(onRetry)
-            is TodayState.Ready -> Edition(state, stage, forYou, startOnForYou, onPrepare, onSettings, listening, now)
+            is TodayState.Ready -> Edition(state, stage, forYou, onPrepare, onSettings, listening, now, tour)
         }
     }
 }
@@ -112,16 +112,13 @@ private fun Edition(
     state: TodayState.Ready,
     stage: StoryStage,
     forYou: Boolean,
-    startOnForYou: Boolean,
     onPrepare: (Long) -> Unit,
     onSettings: () -> Unit,
     listening: Listening?,
     now: NowPlaying?,
+    tour: Tour?,
 ) {
-    var picked by rememberSaveable {
-        // An empty tab would be a poor welcome, so For you comes first only when it has something.
-        mutableStateOf(if (startOnForYou && state.stories.any { it.forYou }) Topic.ForYou else Topic.All)
-    }
+    var picked by rememberSaveable { mutableStateOf(Topic.All) }
     // Without interests there is no For you.
     val topic = if (picked == Topic.ForYou && !forYou) Topic.All else picked
     val topics = remember(forYou) { Topic.entries.filter { it != Topic.ForYou || forYou } }
@@ -191,7 +188,7 @@ private fun Edition(
                 )
                 val tracks = remember(shown) { shown.tracks() }
                 if (listening != null && (now != null || tracks.isNotEmpty())) {
-                    PlayToday(now, Modifier.padding(start = 4.dp, end = 8.dp)) {
+                    PlayToday(now, Modifier.padding(start = 4.dp, end = 8.dp).spot(tour, Spot.Play)) {
                         if (now != null) listening.toggle() else listening.play(tracks, tracks.first().id)
                     }
                 }
@@ -200,14 +197,16 @@ private fun Edition(
         // Stays at the top, so the lines never slide away from under the finger.
         stickyHeader(key = "pinned", contentType = "pinned") {
             Column(Modifier.onPlaced { stage.pinned = it }.background(AlmanacColors.Background)) {
-                ProgressLines(
-                    read = read,
-                    lines = lines,
-                    scrubber = scrubber,
-                    onLand = { place -> shown.getOrNull(place)?.let { openId = it.id } },
-                    modifier = Modifier.padding(horizontal = 20.dp),
-                )
-                Caption(read, shown, scrubber)
+                Column(Modifier.spot(tour, Spot.Lines)) {
+                    ProgressLines(
+                        read = read,
+                        lines = lines,
+                        scrubber = scrubber,
+                        onLand = { place -> shown.getOrNull(place)?.let { openId = it.id } },
+                        modifier = Modifier.padding(horizontal = 20.dp),
+                    )
+                    Caption(read, shown, scrubber)
+                }
                 TopicBar(topics, topic, onSelect = { chosen ->
                     if (chosen != topic) {
                         scrubber.letGo()

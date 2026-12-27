@@ -253,7 +253,7 @@ private fun Page(
                 BasicText(
                     story.meta, Modifier.padding(top = 16.dp), style = type.label, color = { AlmanacColors.Small },
                 )
-                StoryPicture(stage, story, pictures, onPicture, Modifier.padding(top = 24.dp))
+                if (story.hasPicture) StoryPicture(stage, story, pictures, onPicture, Modifier.padding(top = 24.dp))
                 BasicText(story.summary, Modifier.padding(top = 28.dp), style = type.opening)
                 Body(stage, body)
                 if (story.url.startsWith("http")) Original(story.url)
@@ -321,7 +321,7 @@ private fun CardFace(
                 .onPlaced { title -> face?.let { onTitle(it.localPositionOf(title, Offset.Zero)) } }
                 .graphicsLayer { alpha = 0f },
             onTitleText = onTitleText,
-        )
+        ) { StoryMeta(story, fade) }
         StorySummary(story, fade)
     }
 }

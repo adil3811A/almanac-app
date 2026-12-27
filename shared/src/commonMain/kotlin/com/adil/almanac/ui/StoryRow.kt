@@ -77,7 +77,14 @@ fun StoryRow(
                 .semantics {
                     if (open) collapse { onToggle(); true } else expand { onToggle(); true }
                 },
-        )
+        ) {
+            // A closed card is only its headline.
+            AnimatedVisibility(
+                visible = open,
+                enter = if (glide) fadeIn(almanacTween()) else Open,
+                exit = if (glide) ExitTransition.None else Close,
+            ) { StoryMeta(story) }
+        }
         AnimatedVisibility(
             visible = open,
             enter = if (glide) fadeIn(almanacTween()) else Open,
@@ -88,7 +95,7 @@ fun StoryRow(
     }
 }
 
-/** Rank, headline and source. Also drawn by the story while it grows out of the card. */
+/** Rank and headline, with [under] below it. Also drawn by the story while it grows out of the card. */
 @Composable
 fun StoryHead(
     story: StoryItem,
@@ -98,6 +105,7 @@ fun StoryHead(
     others: Modifier = Modifier,
     titleModifier: Modifier = Modifier,
     onTitleText: ((TextLayoutResult) -> Unit)? = null,
+    under: @Composable () -> Unit,
 ) = Row(modifier.fillMaxWidth().padding(start = 12.dp, top = 16.dp, end = 16.dp, bottom = 16.dp)) {
     BasicText(
         story.rank.toString(),
@@ -108,9 +116,14 @@ fun StoryHead(
     )
     Column {
         BasicText(story.title, titleModifier, style = type.headline, color = title, onTextLayout = onTitleText)
-        BasicText(story.meta, others.padding(top = 6.dp), style = type.small, color = { AlmanacColors.Small })
+        under()
     }
 }
+
+/** Source and age. */
+@Composable
+fun StoryMeta(story: StoryItem, modifier: Modifier = Modifier) =
+    BasicText(story.meta, modifier.padding(top = 6.dp), style = type.small, color = { AlmanacColors.Small })
 
 @Composable
 fun StorySummary(story: StoryItem, modifier: Modifier = Modifier) =

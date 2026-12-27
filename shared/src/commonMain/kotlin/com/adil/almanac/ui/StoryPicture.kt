@@ -3,6 +3,7 @@ package com.adil.almanac.ui
 import almanac.shared.generated.resources.Res
 import almanac.shared.generated.resources.close_picture
 import almanac.shared.generated.resources.expand_picture
+import almanac.shared.generated.resources.picture_credit
 import almanac.shared.generated.resources.story_picture
 import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.Canvas
@@ -11,13 +12,16 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -81,10 +85,12 @@ private const val DIM_ALONE = 0.86f
 /** Smaller ones are logos and icons. They would look broken at this size. */
 private const val MIN_WIDTH = 400
 
+/** Known before the story opens. Without one it has no space either, so nothing can jump. */
+val StoryItem.hasPicture get() = imageUrl.startsWith("https://")
+
 /** @return null while it loads. [Loaded.picture] is null if there is none to show. */
 @Composable
 private fun load(story: StoryItem): Loaded? {
-    if (!story.imageUrl.startsWith("https://")) return Loaded.None
     val context = LocalPlatformContext.current
     val window = LocalWindowInfo.current.containerSize
     // Loaded once, at the size it has when expanded.
@@ -114,8 +120,8 @@ private class Loaded(val picture: Picture?) {
 }
 
 /**
- * The picture in the story, or a plain card with the logo. Its space is there from the start, so the
- * text never jumps.
+ * The picture in the story, or a plain card with the logo if it can't be loaded. Its space is there
+ * from the start, so the text never jumps. Only for a story that [hasPicture].
  *
  * @param onTap called with where it is. Never called for the plain card.
  */
@@ -140,33 +146,44 @@ fun StoryPicture(
     var place by remember { mutableStateOf<LayoutCoordinates?>(null) }
     val picture = shown?.picture
     val label = stringResource(Res.string.story_picture)
-    Box(
-        modifier
-            .widthIn(max = 520.dp)
-            .fillMaxWidth()
-            .aspectRatio(SLOT_SHAPE)
-            .onPlaced { place = it }
-            .clip(RoundedCornerShape(Corner))
-            .background(AlmanacColors.Card)
-            .then(
-                if (picture == null) Modifier
-                else Modifier
-                    .clickable(onClickLabel = stringResource(Res.string.expand_picture), role = Role.Button) {
-                        place?.takeIf { it.isAttached }?.let { onTap(picture, it) }
-                    }
-                    .semantics { contentDescription = label },
-            ),
-        Alignment.Center,
-    ) {
-        val arriving = Modifier.graphicsLayer {
-            // While it is out, its place in the story is empty.
-            alpha = if (picture != null && pictures.picture?.storyId == story.id) 0f else fade.value
+    Column(modifier.widthIn(max = 520.dp)) {
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .aspectRatio(SLOT_SHAPE)
+                .onPlaced { place = it }
+                .clip(RoundedCornerShape(Corner))
+                .background(AlmanacColors.Card)
+                .then(
+                    if (picture == null) Modifier
+                    else Modifier
+                        .clickable(onClickLabel = stringResource(Res.string.expand_picture), role = Role.Button) {
+                            place?.takeIf { it.isAttached }?.let { onTap(picture, it) }
+                        }
+                        .semantics { contentDescription = label },
+                ),
+            Alignment.Center,
+        ) {
+            val arriving = Modifier.graphicsLayer {
+                // While it is out, its place in the story is empty.
+                alpha = if (picture != null && pictures.picture?.storyId == story.id) 0f else fade.value
+            }
+            when {
+                shown == null -> Unit
+                picture == null -> Logo(arriving)
+                else -> Image(picture.painter, null, arriving.fillMaxSize(), contentScale = ContentScale.Crop)
+            }
         }
-        when {
-            shown == null -> Unit
-            picture == null -> Logo(arriving)
-            else -> Image(picture.painter, null, arriving.fillMaxSize(), contentScale = ContentScale.Crop)
-        }
+        // Its line is there from the start too. A plain card has nobody to credit.
+        BasicText(
+            stringResource(Res.string.picture_credit, story.source),
+            Modifier
+                .padding(top = 8.dp)
+                .graphicsLayer { alpha = if (picture != null) fade.value else 0f }
+                .then(if (picture != null) Modifier else Modifier.clearAndSetSemantics {}),
+            style = type.small,
+            color = { AlmanacColors.Small },
+        )
     }
 }
 

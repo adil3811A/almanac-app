@@ -25,11 +25,16 @@ class AndroidListening(private val context: Context) : Listening {
     // What the reader asked for last, while the service is still starting.
     private var waiting: ((MediaController) -> Unit)? = null
 
-    override fun progress(): Float {
-        val player = controller ?: return 0f
+    override fun heard(): Heard {
+        val player = controller ?: return Heard()
         val length = player.duration
-        if (length == C.TIME_UNSET || length <= 0) return 0f
-        return (player.currentPosition.toFloat() / length).coerceIn(0f, 1f)
+        if (length == C.TIME_UNSET || length <= 0) return Heard()
+        return Heard(player.currentPosition.coerceIn(0, length), length)
+    }
+
+    // Only while something is on, so it never starts the service.
+    override fun jump(at: Long) {
+        controller?.seekTo(at)
     }
 
     override fun play(tracks: List<Track>, from: Long) {

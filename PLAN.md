@@ -122,7 +122,9 @@ Added 26 December 2026. The backend adds `image_url` at the same time, in anothe
 
 - The picture sits between the source line and the summary, as wide as the text, with rounded corners.
 - Its space is reserved from the start at a fixed shape, so text never jumps when it arrives. It fades in.
-- No picture, no internet or a failed load: show a plain card with the Almanac logo in the same space. It can't be tapped.
+- A small line under it names the source: "Picture: OpenAI". It fades in with the picture. (Adil, 27 December 2026.)
+- No picture: no card and no space. The text moves up. (Adil, 27 December 2026.)
+- No internet or a failed load: show a plain card with the Almanac logo in the picture's space. It can't be tapped.
 - It arrives with the rest of the page while the card grows into the story. Loading must not disturb that movement.
 - Pictures are for the full story only. The list on Today stays as it is.
 

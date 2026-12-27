@@ -23,6 +23,8 @@ data class Settings(
     val interests: Set<String> = emptySet(),
     val alerts: Boolean = false,
     val onboarded: Boolean = false,
+    /** Has been shown around, once. */
+    val toured: Boolean = false,
 )
 
 const val SETTINGS_FILE = "settings.preferences_pb"
@@ -41,6 +43,8 @@ class SettingsStore(private val store: DataStore<Preferences>) {
             interests = it[INTERESTS].orEmpty(),
             alerts = it[ALERTS] ?: false,
             onboarded = it[ONBOARDED] ?: false,
+            // Someone who was here before the tour existed already knows the app.
+            toured = it[TOURED] ?: it[ONBOARDED] ?: false,
         )
     }
 
@@ -50,6 +54,7 @@ class SettingsStore(private val store: DataStore<Preferences>) {
             it[INTERESTS] = settings.interests
             it[ALERTS] = settings.alerts
             it[ONBOARDED] = settings.onboarded
+            it[TOURED] = settings.toured
         }
     }
 
@@ -58,6 +63,7 @@ class SettingsStore(private val store: DataStore<Preferences>) {
         val INTERESTS = stringSetPreferencesKey("interests")
         val ALERTS = booleanPreferencesKey("alerts")
         val ONBOARDED = booleanPreferencesKey("onboarded")
+        val TOURED = booleanPreferencesKey("toured")
     }
 }
 

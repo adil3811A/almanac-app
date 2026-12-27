@@ -55,12 +55,17 @@ All movement uses 420 ms with easing `cubic-bezier(0.2, 0.8, 0.2, 1)`.
 
 ### Behaviour
 - The row of small lines is reading progress: one per story, and it turns gold once the story has been opened or heard.
+- The player bar has a line to drag, buttons for 10 seconds back and forward, and the time. (Adil, 27 December 2026.)
+- Settings has a "How Almanac works" page: five steps for everyone, who makes it, then "Under the hood" and a link to the app's code. It says only what the backend really does. (Adil, 27 December 2026.)
 - The gold play button plays the chosen topic in order, starting from the top.
 - The first story's summary is open when the app starts.
+- A closed card shows only its rank and headline. The source and age appear when it opens. (Adil, 27 December 2026. The pictures in `screens/` are older.)
+- The onboarding steps have a title and no text under it. (Adil, 27 December 2026.)
+- After onboarding, a tour points at the lines and the play button, with Next and Skip. It is shown once, on a light card with an arrow, and never explains the obvious. (Adil, 27 December 2026.)
 - Tapping an alert opens its story. Closing the story shows Today.
-- Onboarding step 4 asks politely first. Android's own permission box appears only after "Yes, let me know".
+- The last onboarding step asks politely first. Android's own permission box appears only after "Yes, let me know".
 - "Add the widget" uses Android's pin widget request. Some launchers don't support it, so then skip that step.
-- After onboarding the app opens on For you, or on All if no interests were chosen.
+- Onboarding has no interests step. Interests are chosen in Settings, and the app opens on All. (Adil, 27 December 2026.)
 - If alerts are turned on in Settings but blocked in Android, send the person to Android's notification settings.
 
 ### Logo

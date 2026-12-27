@@ -4,19 +4,14 @@ import almanac.shared.generated.resources.Res
 import almanac.shared.generated.resources.add_widget
 import almanac.shared.generated.resources.alert_now
 import almanac.shared.generated.resources.ask_no
-import almanac.shared.generated.resources.ask_text
 import almanac.shared.generated.resources.ask_title
 import almanac.shared.generated.resources.ask_yes
 import almanac.shared.generated.resources.back
 import almanac.shared.generated.resources.continue_on
-import almanac.shared.generated.resources.count_text
 import almanac.shared.generated.resources.count_title
-import almanac.shared.generated.resources.make_tab
 import almanac.shared.generated.resources.minutes
 import almanac.shared.generated.resources.not_now
-import almanac.shared.generated.resources.skip
 import almanac.shared.generated.resources.step_of
-import almanac.shared.generated.resources.widget_text
 import almanac.shared.generated.resources.widget_title
 import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.Canvas
@@ -77,7 +72,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 
-private enum class Step { Count, Interests, Widget, Alerts }
+private enum class Step { Count, Widget, Alerts }
 
 /** @param addWidget null where the home screen can't add one. That step is then left out. */
 @Composable
@@ -86,7 +81,6 @@ fun Onboarding(
     today: TodayState.Ready?,
     addWidget: (() -> Unit)?,
     onCount: (Int) -> Unit,
-    onToggle: (String) -> Unit,
     onFinish: (alerts: Boolean) -> Unit,
 ) {
     val steps = remember(addWidget != null) { Step.entries.filter { it != Step.Widget || addWidget != null } }
@@ -124,12 +118,6 @@ fun Onboarding(
                 ) {
                     when (kind) {
                         Step.Count -> CountStep(settings.count, onCount, next)
-                        Step.Interests -> Picker(
-                            settings.interests,
-                            onToggle,
-                            stringResource(if (settings.interests.isEmpty()) Res.string.skip else Res.string.make_tab),
-                            next,
-                        )
                         Step.Widget -> WidgetStep(today, addWidget ?: {}, next)
                         Step.Alerts -> AlertsStep(current, today, onFinish)
                     }
@@ -179,13 +167,11 @@ fun Onboarding(
 @Composable
 private fun StepPage(
     title: String,
-    text: String,
     buttons: @Composable ColumnScope.() -> Unit,
     picture: @Composable () -> Unit,
 ) = Column(Modifier.fillMaxSize().navigationBarsPadding().padding(start = 24.dp, end = 24.dp, bottom = 16.dp)) {
     Box(Modifier.weight(1f).fillMaxWidth()) { picture() }
-    BasicText(title, Modifier.padding(top = 20.dp).semantics { heading() }, style = type.title)
-    BasicText(text, Modifier.padding(top = 12.dp, bottom = 28.dp), style = type.text, color = { AlmanacColors.Soft })
+    BasicText(title, Modifier.padding(top = 20.dp, bottom = 28.dp).semantics { heading() }, style = type.title)
     Column(verticalArrangement = Arrangement.spacedBy(6.dp), content = buttons)
 }
 
@@ -194,7 +180,6 @@ private fun CountStep(saved: Int, onCount: (Int) -> Unit, onNext: () -> Unit) {
     var count by remember(saved) { mutableIntStateOf(saved) }
     StepPage(
         stringResource(Res.string.count_title),
-        stringResource(Res.string.count_text),
         buttons = {
             GoldButton(stringResource(Res.string.continue_on), onNext)
             Spacer(Modifier.height(48.dp))
@@ -227,7 +212,6 @@ private fun WidgetStep(today: TodayState.Ready?, onAdd: () -> Unit, onNext: () -
     val scope = rememberCoroutineScope()
     StepPage(
         stringResource(Res.string.widget_title),
-        stringResource(Res.string.widget_text),
         buttons = {
             GoldButton(stringResource(Res.string.add_widget), onClick = {
                 if (!added) {
@@ -294,7 +278,6 @@ private fun AlertsStep(current: Boolean, today: TodayState.Ready?, onFinish: (Bo
     val permission = rememberAlertPermission { allowed, _ -> onFinish(allowed) }
     StepPage(
         stringResource(Res.string.ask_title),
-        stringResource(Res.string.ask_text),
         buttons = {
             GoldButton(stringResource(Res.string.ask_yes), permission::ask)
             QuietButton(stringResource(Res.string.ask_no), { onFinish(false) })

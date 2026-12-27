@@ -11,13 +11,25 @@ data class Track(val id: Long, val title: String, val source: String, val url: S
 @Immutable
 data class NowPlaying(val track: Track, val playing: Boolean, val failed: Boolean = false)
 
+/** Milliseconds: how far into the story, and how long it is. [length] is 0 until that is known. */
+@Immutable
+data class Heard(val at: Long = 0, val length: Long = 0) {
+    /** From 0 to 1. */
+    val share get() = if (length > 0) (at.toFloat() / length).coerceIn(0f, 1f) else 0f
+
+    /** [to], kept inside the story. Just before the end, so a jump doesn't skip the last words. */
+    fun jumpedTo(to: Long) = copy(at = to.coerceIn(0, maxOf(0, length - 500)))
+}
+
 /** Reads stories aloud, also while the app is closed. Each platform brings its own player. */
 interface Listening {
     /** Null when nothing is on. */
     val now: StateFlow<NowPlaying?>
 
-    /** How much of the story has been heard, from 0 to 1. */
-    fun progress(): Float
+    fun heard(): Heard
+
+    /** Goes on from [at], in milliseconds. */
+    fun jump(at: Long)
 
     /** Plays [tracks] in order, starting from the story [from]. */
     fun play(tracks: List<Track>, from: Long)

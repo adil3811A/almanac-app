@@ -9,7 +9,9 @@ import androidx.compose.ui.graphics.painter.Painter
 import com.adil.almanac.ui.Picture
 import com.adil.almanac.ui.PictureFrame
 import com.adil.almanac.ui.PictureStage
+import com.adil.almanac.ui.StoryItem
 import com.adil.almanac.ui.expandedPlace
+import com.adil.almanac.ui.hasPicture
 import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -30,6 +32,13 @@ private val Slot = Rect(66f, 700f, 1014f, 1131f)
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class PictureStageTest {
+    @Test
+    fun onlyAStoryWithAPictureGetsSpaceForOne() {
+        fun story(image: String) = StoryItem(1, 1, "", "", "", "", "", false, "", false, imageUrl = image)
+        assertTrue(story("https://example.com/a.jpg").hasPicture)
+        assertFalse(story("").hasPicture)
+    }
+
     private val picture = Picture(1, object : Painter() {
         override val intrinsicSize = Size(1200f, 630f)
         override fun DrawScope.onDraw() = Unit

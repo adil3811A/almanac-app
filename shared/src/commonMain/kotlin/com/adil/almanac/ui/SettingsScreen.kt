@@ -5,6 +5,8 @@ import almanac.shared.generated.resources.alerts
 import almanac.shared.generated.resources.alerts_note
 import almanac.shared.generated.resources.and_more
 import almanac.shared.generated.resources.back
+import almanac.shared.generated.resources.how_note
+import almanac.shared.generated.resources.how_title
 import almanac.shared.generated.resources.interests
 import almanac.shared.generated.resources.none_yet
 import almanac.shared.generated.resources.privacy_note
@@ -65,6 +67,7 @@ fun SettingsScreen(
     onAlerts: (Boolean) -> Unit,
     onCount: (Int) -> Unit,
     onInterests: () -> Unit,
+    onHow: () -> Unit,
     onBack: () -> Unit,
 ) {
     var blocked by remember { mutableStateOf(false) }
@@ -125,14 +128,9 @@ fun SettingsScreen(
                 }
                 StoriesSlider(count, { count = it }, onCount, Modifier.padding(bottom = 14.dp))
                 Line()
-                Row(
-                    Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onInterests).padding(vertical = 18.dp),
-                    Arrangement.spacedBy(16.dp),
-                    Alignment.CenterVertically,
-                ) {
-                    Labels(stringResource(Res.string.interests), summary(settings.interests), Modifier.weight(1f))
-                    GlyphIcon(Glyph.Forward, 20.dp, AlmanacColors.Small)
-                }
+                Way(stringResource(Res.string.interests), summary(settings.interests), onInterests)
+                Line()
+                Way(stringResource(Res.string.how_title), stringResource(Res.string.how_note), onHow)
             }
             Column {
                 BasicText(
@@ -176,6 +174,17 @@ private fun summary(interests: Set<String>): String {
         names.size > 3 -> stringResource(Res.string.and_more, first, names.size - 3)
         else -> first
     }
+}
+
+/** Leads to another screen. */
+@Composable
+private fun Way(name: String, note: String, onClick: () -> Unit) = Row(
+    Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onClick).padding(vertical = 18.dp),
+    Arrangement.spacedBy(16.dp),
+    Alignment.CenterVertically,
+) {
+    Labels(name, note, Modifier.weight(1f))
+    GlyphIcon(Glyph.Forward, 20.dp, AlmanacColors.Small)
 }
 
 @Composable

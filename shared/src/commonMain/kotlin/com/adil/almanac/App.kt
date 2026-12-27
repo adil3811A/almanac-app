@@ -36,6 +36,7 @@ import com.adil.almanac.ui.AlmanacColors
 import com.adil.almanac.ui.AlmanacTheme
 import com.adil.almanac.ui.Glyph
 import com.adil.almanac.ui.GlyphButton
+import com.adil.almanac.ui.HowItWorks
 import com.adil.almanac.ui.Onboarding
 import com.adil.almanac.ui.Picker
 import com.adil.almanac.ui.PlayerBar
@@ -47,6 +48,8 @@ import com.adil.almanac.ui.StoryStage
 import com.adil.almanac.ui.TodayScreen
 import com.adil.almanac.ui.TodayState
 import com.adil.almanac.ui.TodayViewModel
+import com.adil.almanac.ui.Tour
+import com.adil.almanac.ui.TourOverlay
 import com.adil.almanac.ui.almanacTween
 import org.jetbrains.compose.resources.stringResource
 
@@ -97,7 +100,6 @@ private fun Screens(
     listening: Listening?,
 ) {
     // The app rises over the last onboarding step. A returning reader sees it at once.
-    val welcomed = rememberSaveable { !settings.onboarded }
     val entrance = remember { Animatable(if (settings.onboarded) 1f else 0f) }
     val entered by remember { derivedStateOf { entrance.value == 1f } }
     LaunchedEffect(settings.onboarded) { if (settings.onboarded) entrance.animateTo(1f, almanacTween(500)) }
@@ -108,7 +110,6 @@ private fun Screens(
             today = state as? TodayState.Ready,
             addWidget = addWidget,
             onCount = { count -> choices.change { it.copy(count = count) } },
-            onToggle = choices::toggle,
             onFinish = { alerts -> choices.change { it.copy(alerts = alerts, onboarded = true) } },
         )
     }
@@ -118,7 +119,7 @@ private fun Screens(
                 alpha = entrance.value
                 translationY = (1f - entrance.value) * 32.dp.toPx()
             },
-        ) { Reader(settings, state, choices, today, welcomed, version, onVersion, asked, onAsked, listening) }
+        ) { Reader(settings, state, choices, today, entered, version, onVersion, asked, onAsked, listening) }
     }
 }
 
@@ -128,7 +129,7 @@ private fun Reader(
     state: TodayState,
     choices: SettingsViewModel,
     today: TodayViewModel,
-    welcomed: Boolean,
+    entered: Boolean,
     version: String,
     onVersion: (() -> Unit)?,
     asked: Long?,
@@ -140,6 +141,7 @@ private fun Reader(
     val stage = remember { StoryStage(scope, today::markRead) }
     var settingsOpen by rememberSaveable { mutableStateOf(false) }
     var pickerOpen by rememberSaveable { mutableStateOf(false) }
+    var howOpen by rememberSaveable { mutableStateOf(false) }
 
     // A story stays open through a rotation, or when Android has closed the app in the background.
     var reading by rememberSaveable { mutableLongStateOf(NO_STORY) }
@@ -169,6 +171,7 @@ private fun Reader(
             // If the story can't be found, the app just stays on today.
             (state.stories.find { it.id == asked } ?: today.find(asked))?.let {
                 pickerOpen = false
+                howOpen = false
                 settingsOpen = false
                 today.prepare(it.id)
                 stage.show(it)
@@ -177,20 +180,25 @@ private fun Reader(
         }
     }
 
+    // Once, right after the welcome. Never over a story that was asked for.
+    val tour = remember(settings.toured) { if (settings.toured) null else Tour() }
+    val touring = tour != null && entered && asked == null && !stage.isOpen &&
+        state is TodayState.Ready && state.stories.isNotEmpty()
+
     // TalkBack must not reach the screens underneath.
     fun hiddenWhen(covered: Boolean) = if (covered) Modifier.clearAndSetSemantics {} else Modifier
 
-    Box(hiddenWhen(stage.isOpen || settingsOpen)) {
+    Box(hiddenWhen(stage.isOpen || settingsOpen || touring)) {
         TodayScreen(
             state = state,
             stage = stage,
             forYou = settings.interests.isNotEmpty(),
-            startOnForYou = welcomed,
             onPrepare = today::prepare,
             onSettings = { settingsOpen = true },
             onRetry = today::refresh,
             listening = listening,
             now = now,
+            tour = tour,
         )
     }
     StoryOverlay(stage, today::body, today::prepare, listening, now)
@@ -199,8 +207,8 @@ private fun Reader(
             PlayerBar(listening, now, covered = { stage.pictures.progress.value })
         }
     }
-    SlideOver(settingsOpen, onBack = { settingsOpen = false }, covered = pickerOpen) {
-        Box(hiddenWhen(pickerOpen)) {
+    SlideOver(settingsOpen, onBack = { settingsOpen = false }, covered = pickerOpen || howOpen) {
+        Box(hiddenWhen(pickerOpen || howOpen)) {
             SettingsScreen(
                 settings = settings,
                 version = version,
@@ -208,6 +216,7 @@ private fun Reader(
                 onAlerts = { on -> choices.change { it.copy(alerts = on) } },
                 onCount = { count -> choices.change { it.copy(count = count) } },
                 onInterests = { pickerOpen = true },
+                onHow = { howOpen = true },
                 onBack = { settingsOpen = false },
             )
         }
@@ -224,4 +233,6 @@ private fun Reader(
             )
         }
     }
+    SlideOver(howOpen, onBack = { howOpen = false }) { HowItWorks { howOpen = false } }
+    if (tour != null && touring) TourOverlay(tour) { choices.change { it.copy(toured = true) } }
 }

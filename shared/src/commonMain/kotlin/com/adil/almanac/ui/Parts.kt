@@ -41,6 +41,9 @@ enum class Glyph(val box: Float, val stroke: Float, data: String) {
     /** The logo in two colours: the bars at the sides, and the tall one in the middle. */
     SideBars(22f, 1.8f, "M3 14v4M7 9v9M15 9v9M19 14v4"),
     MiddleBar(22f, 1.8f, "M11 4v14"),
+    /** Round arrows, open in the middle for the number of seconds. */
+    JumpBack(24f, 1.7f, "M12 4.5a8 8 0 1 1 -8 8M15 1.5l-3 3 3 3"),
+    JumpForward(24f, 1.7f, "M12 4.5a8 8 0 1 0 8 8M9 1.5l3 3-3 3"),
     Next(20f, 0f, "M4 4l9 6-9 6zM14 4h2v12h-2z");
 
     val path = PathParser().parsePathString(data).toPath()
