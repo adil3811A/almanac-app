@@ -182,6 +182,62 @@ Do them in order. Each one ends with something Adil can see on his phone. **Stop
 - [ ] **12. Three smaller widgets.** First update, unless there is time.
 - [x] **13. Story pictures.** The picture in the full story, and tap to expand. Doesn't depend on tasks 5 to 12, so it can be done at any time after task 4. **Stop: Adil checks the animation.** Checked by Adil on his phone, 26 December 2026.
 
+## Next: the logic for summaries on the phone
+
+Written 29 December 2026. Branch `phone-summaries`, not merged into `main` yet. The screens are done and Adil is trying them. The rules for them are in `docs/DESIGN.md`, "Summaries on your phone".
+
+**Decided by Adil:** a model is optional. A summary is written only after a tap on Summarise. The phone opens the article itself; the article is never shown or kept. Import takes `.litertlm` files only. Listening will use the phone's own voice.
+
+**Where it connects:** write a real `Summaries` (`shared/.../model/Summaries.kt`) and return it in `AlmanacApplication.summaries`. Then delete `PretendSummaries.kt`. Android only: iPhone passes nothing, so everything stays hidden there.
+
+**The order to build it**
+
+- [ ] **1. Download.** Android's `DownloadManager`, Wi-Fi only, from a fixed version, checksum verified. It continues after a lost connection or a closed app.
+- [ ] **2. Import.** Android's file picker. The file must begin with the bytes `LITERTLM`. Check the free space, copy it into the app's folder, do a short test run. The old model is deleted only after the new one works. Keep models out of Android's backup.
+- [ ] **3. Read the article.** Ktor and Ksoup. Take the paragraphs, the first 3000 characters. Never open meta.com or facebook.com. About 23 of 35 pages could be read; the rest are `Summary.Blocked`.
+- [ ] **4. Write the summary.** `com.google.ai.edge.litertlm:litertlm-android:0.21.0`, about 10 MB more in the app, 64-bit phones only. Run it in its own process, so a bad file can't crash the app, and close it soon after the last summary. `AlmanacApplication` must skip its normal start there.
+- [ ] **5. Check it.** Every number in the summary must be in the article. If not, try once more, then give up honestly.
+- [ ] **6. Save it.** A `summaries` table (story, model, text) with a migration from version 4 to 5. Leaving the story stops the writing.
+- [ ] **7. The phone's voice** for listening.
+- [ ] **8. Test on Adil's phone:** speed, memory and dropped frames. Not measured yet. On the laptop Gemma took 5 to 19 seconds a summary and up to 1.6 GB of memory (under a memory limit).
+
+**Models tested on 24 real articles**
+
+| Model | Result |
+|---|---|
+| Gemma 4 E2B, 2.5 GB | 2 clear mistakes with the instructions below. Good enough for "Better" |
+| Qwen3.5 0.8B, 487 MB | At least 5 wrong. Not good enough |
+| Qwen3 0.6B, 343 MB | Rejected: reversed what people said |
+
+Gemma: `litert-community/gemma-4-E2B-it-litert-lm` on Hugging Face, file `gemma-4-E2B-it.litertlm`, version `c6a1202a829ddd234650c1adaebfa7215c935c8b`, 2,481,831,936 bytes, sha256 `3bbd6af6e175fec302cf1a0ebbbf13a0dd15a446215e20abec980042d9f27415`.
+
+Settings used: thinking off, temperature 0, top k 1, at most 130 new tokens. System message: "You summarise one news article for a busy reader who is not an engineer." Message:
+
+```
+Published by: {source}
+
+Article:
+{article}
+
+Title: {title}
+
+Write the main news of this article in exactly 2 short sentences, for someone who has not read it. The first says what happened and who did it. The second gives the most important detail. Use only facts stated in the article. If you are not sure of a detail, leave it out. If the publisher writes "we", that means the publisher: use its name. Do not present an example, or the writer speaking to the reader, as news. If a claim is the company's or the author's own, say so. No lists.
+```
+
+Known weak points: it took "Hugging Face Papers" for the maker of a model, so leave the publisher out for sites that only list things. It can repeat a company's claims as facts. The test files are in `~/.cache/almanac-model-test` on Adil's computer.
+
+**Still open**
+
+- [ ] No model for "Small" has passed. Test another one (LFM2.5 1.2B about 737 MB, or Qwen3 1.7B about 977 MB), or offer only one model.
+- [ ] Messages for a failed download, a bad file and a full phone. `ModelState` has no place for them yet. Adil approves the design first.
+- [ ] Report has no address to send to.
+- [ ] Privacy policy: the phone will contact publishers' sites and Hugging Face.
+- [ ] "How Almanac works" must mention summaries once they really work.
+- [ ] Ask Adil: 30 stories by default instead of 20?
+- [ ] The backend must keep sending `summary` beside `text` until every tester has the new app.
+- [ ] Check that the iPhone version still compiles (last done 27 December).
+- [ ] The signed store file on disk is from 27 December and too old to upload. Build a new one before the next release.
+
 ## Behaviour that is easy to get wrong
 
 - "Stories a day" limits the **whole app**: Today, For you, listening and the progress lines. It keeps the top N.
