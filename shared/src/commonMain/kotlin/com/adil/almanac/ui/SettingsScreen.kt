@@ -14,6 +14,10 @@ import almanac.shared.generated.resources.privacy_policy
 import almanac.shared.generated.resources.settings
 import almanac.shared.generated.resources.show_stats
 import almanac.shared.generated.resources.stories_a_day
+import almanac.shared.generated.resources.summaries_coming
+import almanac.shared.generated.resources.summaries_off
+import almanac.shared.generated.resources.summaries_on
+import almanac.shared.generated.resources.summaries_title
 import almanac.shared.generated.resources.version
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
@@ -55,10 +59,12 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.adil.almanac.data.Settings
 import com.adil.almanac.data.inPickerOrder
+import com.adil.almanac.model.ModelState
 import org.jetbrains.compose.resources.stringResource
 
 private const val PRIVACY_POLICY = "https://sites.google.com/view/almanacprivecypolicy/home"
 
+/** @param models null where summaries can't be written. */
 @Composable
 fun SettingsScreen(
     settings: Settings,
@@ -67,6 +73,8 @@ fun SettingsScreen(
     onAlerts: (Boolean) -> Unit,
     onCount: (Int) -> Unit,
     onInterests: () -> Unit,
+    models: ModelState?,
+    onModels: () -> Unit,
     onHow: () -> Unit,
     onBack: () -> Unit,
 ) {
@@ -130,6 +138,15 @@ fun SettingsScreen(
                 Line()
                 Way(stringResource(Res.string.interests), summary(settings.interests), onInterests)
                 Line()
+                if (models != null) {
+                    val note = when {
+                        models.coming != null -> Res.string.summaries_coming
+                        models.installed != null -> Res.string.summaries_on
+                        else -> Res.string.summaries_off
+                    }
+                    Way(stringResource(Res.string.summaries_title), stringResource(note), onModels)
+                    Line()
+                }
                 Way(stringResource(Res.string.how_title), stringResource(Res.string.how_note), onHow)
             }
             Column {

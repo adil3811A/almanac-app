@@ -8,6 +8,7 @@ import com.adil.almanac.data.RepositorySource
 import com.adil.almanac.data.SETTINGS_FILE
 import com.adil.almanac.data.createRepository
 import com.adil.almanac.data.openSettings
+import com.adil.almanac.model.Summaries
 import com.adil.almanac.stats.StatsSession
 import com.adil.almanac.widget.keepWidgetsFresh
 
@@ -20,6 +21,9 @@ class AlmanacApplication : Application(), RepositorySource {
     }
 
     val listening by lazy { AndroidListening(this) }
+
+    /** The screens are built, the work behind them isn't. So readers don't get them yet: null in the store version. */
+    val summaries: Summaries? by lazy { if (BuildConfig.BUILD_TYPE == "release") null else PretendSummaries() }
 
     val settings by lazy { openSettings(filesDir.resolve(SETTINGS_FILE).path) }
 

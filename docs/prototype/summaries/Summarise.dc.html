@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Tap Summarise</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600&family=Newsreader:opsz,wght@6..72,400&display=swap">
+<style>
+body{margin:0}
+a{color:#CDAE74}a:hover{color:#E0C48E}
+@media (prefers-reduced-motion: reduce){span,p,div,button{transition:none !important}}
+</style>
+</helmet>
+<div style="width: 412px; height: 960px; box-sizing: border-box; overflow: hidden; padding: 40px 24px 32px; background: #000000; color: #ECEAE6; font-family: 'Hanken Grotesk', system-ui, sans-serif; display: flex; flex-direction: column">
+<div style="display: flex; justify-content: space-between; align-items: center"><button type="button" aria-label="Close story" style="display: grid; place-items: center; width: 48px; height: 48px; margin-left: -12px; padding: 0; border: 0; border-radius: 24px; background: #1A1A19; color: #ECEAE6"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 8l5 5 5-5"></path></svg></button>
+<button type="button" style="min-height: 48px; border: 0; border-radius: 24px; background: #1A1A19; color: #CDAE74; font: 500 16px 'Hanken Grotesk', sans-serif; padding: 0 20px">Listen</button></div>
+<div style="margin-top: 24px"><h1 style="margin: 0; font-family: Newsreader, Georgia, serif; font-weight: 400; font-size: 32px; line-height: 36px; letter-spacing: -0.02em">Indian courts have more than 50M pending cases – can AI help?</h1></div>
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 48px; margin-top: 14px"><p style="margin: 0; font-size: 14px; line-height: 21px; color: #9A9791">bbc.com, 17h ago</p><sc-if value="{{ hasPill }}" hint-placeholder-val="{{ true }}"><button type="button" onClick="{{ tap }}" style="flex: none; display: flex; align-items: center; justify-content: center; gap: 8px; min-width: 124px; min-height: 48px; border: 0; border-radius: 24px; background: {{ pillBack }}; color: {{ pillText }}; font: 600 15px 'Hanken Grotesk', sans-serif; padding: 0 18px; cursor: pointer; transition: background 420ms ease, color 420ms ease"><sc-if value="{{ reading }}" hint-placeholder-val="{{ false }}"><span aria-hidden="true" style="display: flex; align-items: center; gap: 3px; height: 18px"><sc-for list="{{ bars }}" as="b" hint-placeholder-count="5"><span style="width: 6px; height: 6px; border-radius: 3px; background: #CDAE74; opacity: {{ b.o }}; transition: opacity 260ms ease"></span></sc-for></span></sc-if><span aria-live="polite">{{ label }}</span></button></sc-if></div>
+<div data-picture-slot style="width: 100%; height: 180px; margin-top: 18px; border-radius: 18px; background: #1A1A19; color: #9A9791; display: grid; place-items: center; font-size: 14px">The story’s picture</div>
+<div style="position: relative; height: {{ room }}px; margin-top: 24px; transition: height 420ms cubic-bezier(.2,.8,.2,1)">
+<p aria-hidden="{{ showSummary }}" style="position: absolute; inset: 0 0 auto; margin: 0; font-family: Newsreader, Georgia, serif; font-weight: 400; font-size: 21px; line-height: 30px; opacity: {{ originalO }}; transition: opacity 420ms ease">Adalat AI, Nyaay AI: Can AI help unclog India's courts and deliver quicker justice?</p>
+<div aria-hidden="{{ hideSummary }}" style="position: absolute; inset: 0 0 auto; visibility: {{ summaryV }}; opacity: {{ summaryO }}; transition: opacity 420ms ease"><p style="margin: 0; font-family: Newsreader, Georgia, serif; font-weight: 400; font-size: 21px; line-height: 30px"><sc-for list="{{ words }}" as="w" hint-placeholder-count="20"><span style="opacity: {{ w.o }}; transition: opacity 420ms ease">{{ w.t }} </span></sc-for></p>
+<div style="display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 8px"><span style="margin: 0; font-size: 14px; line-height: 21px; color: #9A9791">Written by AI on your phone. It can be wrong.</span><button type="button" style="min-height: 48px; border: 0; background: none; padding: 0; color: #CDAE74; font: 500 14px 'Hanken Grotesk', sans-serif">Report</button></div></div>
+</div>
+<sc-if value="{{ failed }}" hint-placeholder-val="{{ false }}"><p style="margin: 0; font-size: 14px; line-height: 21px; color: #9A9791; margin-top: 14px">No summary: this site doesn’t let apps read its article.</p></sc-if>
+<a href="https://www.bbc.com/news/articles/cj93rx4wy4dro" style="display: flex; align-items: center; justify-content: space-between; min-height: 56px; box-sizing: border-box; margin-top: 24px; padding: 12px 20px; border-radius: 18px; background: #1A1A19; color: #CDAE74; font-size: 16px; font-weight: 500; text-decoration: none">Read on bbc.com<svg aria-hidden="true" width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="M5 13l8-8M6.5 5H13v6.5"></path></svg></a>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":412,"height":960}}'>
+class Component extends DCLogic {
+state = { step: "original", n: 0, beat: 0 };
+componentWillUnmount() { clearInterval(this.clock); }
+renderVals() {
+const s = this.state;
+const text = "India has over 50 million pending cases, which could take 300 years to solve. A company called Adalat AI, founded by a lawyer and a data scientist, is trying to use AI to automate paperwork.";
+const summary = s.step === 'summary', reading = s.step === 'reading', idle = s.step === 'original';
+const made = s.n > 0;
+return {
+hasPill: s.step !== 'failed', reading, failed: s.step === 'failed',
+label: summary ? 'Original' : reading ? 'Reading' : made ? 'Summary' : 'Summarise',
+pillBack: idle ? '#CDAE74' : '#1A1A19', pillText: idle ? '#000000' : '#CDAE74',
+bars: [0, 1, 2].map((i) => ({ o: 0.25 + 0.75 * Math.pow(Math.sin(s.beat * 0.45 - i * 0.8), 2) })),
+room: summary ? 208 : 62, showSummary: summary, hideSummary: !summary,
+originalO: summary ? 0 : reading ? 0.45 : 1, summaryO: summary ? 1 : 0, summaryV: summary ? 'visible' : 'hidden',
+words: text.split(' ').map((t, i) => ({ t, o: i < s.n ? 1 : 0 })),
+tap: () => {
+if (reading) return;
+if (summary) { clearInterval(this.clock); this.setState({ step: 'original', n: 99 }); return; }
+if (made) { this.setState({ step: 'summary' }); return; }
+this.setState({ step: 'reading', beat: 0 });
+this.clock = setInterval(() => {
+const now = this.state;
+if (now.step === 'reading') this.setState(now.beat > 16 ? { step: 'summary', n: 1 } : { beat: now.beat + 1 });
+else if (now.n < 60) this.setState({ n: now.n + 1 });
+else clearInterval(this.clock);
+}, 130);
+},
+};
+}
+}
+</script>
+</body>
+</html>

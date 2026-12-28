@@ -4,7 +4,7 @@ import almanac.shared.generated.resources.Res
 import almanac.shared.generated.resources.close_story
 import almanac.shared.generated.resources.listen
 import almanac.shared.generated.resources.pause
-import almanac.shared.generated.resources.read_original
+import almanac.shared.generated.resources.read_on
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
@@ -72,6 +72,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.adil.almanac.audio.Listening
 import com.adil.almanac.audio.NowPlaying
+import com.adil.almanac.model.Summaries
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.first
@@ -86,10 +87,11 @@ fun StoryOverlay(
     stage: StoryStage,
     listening: Listening? = null,
     now: NowPlaying? = null,
+    summaries: Summaries? = null,
     onSwiped: (() -> Unit)? = null,
 ) {
     val story = stage.story ?: return
-    key(stage.visit) { Story(stage, story, listening, now, onSwiped) }
+    key(stage.visit) { Story(stage, story, listening, now, summaries, onSwiped) }
 }
 
 /** Where the headline rests inside one full story, for the way back to its card. */
@@ -105,6 +107,7 @@ private fun Story(
     story: StoryItem,
     listening: Listening?,
     now: NowPlaying?,
+    summaries: Summaries?,
     onSwiped: (() -> Unit)?,
 ) {
     val progress = stage.progress
@@ -201,7 +204,7 @@ private fun Story(
                 key = { pages[it].id },
             ) { page ->
                 val item = pages[page]
-                Page(stage, item, headlines.getValue(item.id), top, if (now != null) PlayerBarSpace else 0.dp, pictures, expand)
+                Page(stage, item, headlines.getValue(item.id), top, if (now != null) PlayerBarSpace else 0.dp, pictures, expand, summaries)
             }
 
             Box(
@@ -256,6 +259,7 @@ private fun Story(
 private fun Page(
     stage: StoryStage, story: StoryItem, headline: Headline, top: Dp, below: Dp,
     pictures: PictureStage, onPicture: (Picture, LayoutCoordinates) -> Unit,
+    summaries: Summaries?,
 ) {
     val scroll = rememberScrollState()
     SideEffect { headline.scroll = scroll }
@@ -278,11 +282,13 @@ private fun Page(
                 onTextLayout = { headline.text = it },
             )
             Column(Modifier.arrives(stage)) {
-                BasicText(
+                val summary = rememberSummary(story, summaries)
+                if (summary == null) BasicText(
                     story.meta, Modifier.padding(top = 16.dp), style = type.label, color = { AlmanacColors.Small },
-                )
+                ) else SummaryRow(story.meta, summary)
                 if (story.hasPicture) StoryPicture(stage, story, pictures, onPicture, Modifier.padding(top = 24.dp))
-                if (story.text.isNotBlank()) BasicText(story.text, Modifier.padding(top = 28.dp), style = type.opening)
+                if (summary != null) SummaryText(story.text, summary)
+                else if (story.text.isNotBlank()) BasicText(story.text, Modifier.padding(top = 28.dp), style = type.opening)
                 if (story.url.startsWith("http")) Original(story.url)
             }
         }
@@ -366,13 +372,17 @@ private fun Original(url: String) {
             // A phone without a browser must not crash the app.
             .clickable(role = Role.Button) { runCatching { browser.openUri(url) } }
             .padding(horizontal = 20.dp, vertical = 12.dp),
-        Arrangement.SpaceBetween,
+        Arrangement.spacedBy(12.dp),
         Alignment.CenterVertically,
     ) {
-        BasicText(stringResource(Res.string.read_original), style = type.choice, color = { AlmanacColors.Gold })
+        BasicText(stringResource(Res.string.read_on, siteOf(url)), Modifier.weight(1f), style = type.choice, color = { AlmanacColors.Gold })
         GlyphIcon(Glyph.Out, 18.dp, AlmanacColors.Gold)
     }
 }
+
+/** "https://www.bbc.com/news/x" is on "bbc.com". */
+internal fun siteOf(url: String) =
+    url.substringAfter("://").substringBefore('/').substringBefore('?').substringBefore('#').removePrefix("www.")
 
 /** Fades in once the card is on its way, moving with it and rising 24. */
 private fun Modifier.arrives(stage: StoryStage) = graphicsLayer {

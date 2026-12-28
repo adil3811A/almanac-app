@@ -50,8 +50,28 @@ All movement uses 420 ms with easing `cubic-bezier(0.2, 0.8, 0.2, 1)`.
 - **Rolling number:** each digit is its own column of 0 to 9 that slides to the new digit in 520 ms, with soft faded edges. Under 10, the tens column shrinks away.
 - **Onboarding steps:** crossfade with a 48 sideways slide. The widget settles into its place when added, and the sample alert drops in from above.
 - **Settings:** slides in 48 from the right.
+- **Download progress, "One line":** a pen draws one unbroken line that becomes a phone, lines of text and a star. At 38%, 38% of the line is drawn. The whole line waits underneath in `#3A3A38`, the drawn part is gold and 2.5 wide, and the pen is a small light dot. It glides between the reported steps and never runs ahead of the download. Code: `ui/OneLine.kt`, design: `prototype/summaries/ProgressOneLine.dc.html`. (Adil, 29 December 2026.)
 - The four "Plays itself" screens in the live design loop these at real speed.
 - If the phone has animations turned off, skip all of it.
+
+### Summaries on your phone
+Pictures: `screens/summaries/`. Designs: `prototype/summaries/` (`Main` is choosing a model). The online design page may be gone, so these are the originals. (Adil, 29 December 2026.)
+
+**Only the screens are built.** They know nothing but the interface `model/Summaries.kt`. `PretendSummaries` in `androidApp` plays them in test builds, with a sample text. The store version gets `null` and hides all of it. To finish the feature, write a real `Summaries` and return it in `AlmanacApplication.summaries`.
+
+- A model is optional. Without one, a story shows the publisher's text only, with no button.
+- **Settings > Summaries on your phone:** choose Small or Better, or import a file. One is marked as best for the phone. The drawing stays in the same place through choosing, downloading, checking and ready.
+- Changing models keeps the old one until the new one works. Cancel goes back to it.
+- **In a story:** a small button right of the source, under the title. Summarise (gold), Reading (three dots), then Original and Summary to switch between the two texts. The words fade in from left to right.
+- Under a summary: "Written by AI on your phone. It can be wrong." and Report.
+- If the site blocks apps, the button goes and one line says why.
+- The link at the end names the site: "Read on bbc.com".
+
+### Kept for later
+- **"A hundred dots":** another way to show real progress. Adil likes it too and wants it kept. It isn't in the app. Design: `prototype/summaries/ProgressHundredDots.dc.html`. (Adil, 29 December 2026.)
+  - One gold dot flies in from outside for each 1%, until 100 dots fill a circle. The percentage stands below it.
+  - Drawn in a 364 x 320 box. Dot `i` (0 to 99) rests at the angle `i * 2.39996` radians, `13.4 * sqrt(i + 0.6)` from the middle, with the radius `3 + i * 0.022`.
+  - Each dot starts 182 from the middle, 1.4 radians further round, faint (20%) and 1.5 in radius. It arrives over the next 6%, slowing down at the end. The whole circle turns slowly.
 
 ### Behaviour
 - The row of small lines is reading progress: one per story, and it turns gold once the story has been opened or heard.

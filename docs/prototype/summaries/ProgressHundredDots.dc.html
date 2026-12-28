@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>A hundred dots</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600&family=Newsreader:opsz,wght@6..72,400&display=swap">
+<style>
+body{margin:0}
+a{color:#CDAE74}a:hover{color:#E0C48E}
+
+</style>
+</helmet>
+<div style="width: 412px; height: 915px; box-sizing: border-box; overflow: hidden; padding: 40px 24px 32px; background: #000000; color: #ECEAE6; font-family: 'Hanken Grotesk', system-ui, sans-serif; display: flex; flex-direction: column">
+<button type="button" aria-label="Back" style="display: grid; place-items: center; width: 48px; height: 48px; margin-left: -12px; padding: 0; border: 0; background: none; color: #ECEAE6; cursor: pointer"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5l-5 5 5 5"></path></svg></button>
+<div style="margin: 12px 0 12px"><h1 style="margin: 0; font-family: Newsreader, Georgia, serif; font-weight: 400; font-size: 36px; line-height: 40px; letter-spacing: -0.02em">Summaries on your phone</h1></div>
+<p style="margin: 0; font-size: 16px; line-height: 24px; color: #C9C6C0">You can leave this screen. The download goes on.</p>
+<div style="flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 22px">
+<svg role="img" aria-label="Download progress" width="364" height="320" viewBox="0 0 364 320" fill="none"><sc-for list="{{ seeds }}" as="d" hint-placeholder-count="100"><circle cx="{{ d.x }}" cy="{{ d.y }}" r="{{ d.r }}" fill="{{ d.c }}" opacity="{{ d.o }}"></circle></sc-for></svg>
+<div style="text-align: center">
+<p style="margin: 0; font-family: Newsreader, Georgia, serif; font-weight: 400; font-size: 40px; line-height: 44px; letter-spacing: -0.02em; font-variant-numeric: tabular-nums">{{ big }}</p>
+<p style="margin: 0; font-size: 14px; line-height: 21px; color: #9A9791; margin-top: 4px; font-variant-numeric: tabular-nums">{{ small }}</p>
+</div>
+</div>
+<button type="button" style="min-height: 56px; border: 0; border-radius: 28px; background: #1A1A19; color: #ECEAE6; font: 500 16px 'Hanken Grotesk', sans-serif; cursor: pointer; padding: 0 28px">{{ action }}</button>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":412,"height":915}}'>
+class Component extends DCLogic {
+state = { p: 62, t: 0 };
+componentDidMount() {
+if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+let rest = 0;
+this.clock = setInterval(() => {
+const { p, t } = this.state;
+if (p >= 100 && rest++ < 60) { this.setState({ t: t + 1 }); return; }
+if (p >= 100) rest = 0;
+this.setState({ p: p >= 100 ? 0 : Math.min(100, p + 0.3), t: t + 1 });
+}, 40);
+}
+componentWillUnmount() { clearInterval(this.clock); }
+renderVals() {
+const { p, t } = this.state;
+const ease = (x) => { const c = Math.min(1, Math.max(0, x)); return 1 - Math.pow(1 - c, 3); };
+const mix = (a, b, x) => a + (b - a) * x;
+const big = p >= 100 ? 'Ready' : Math.floor(p) + '%';
+const small = p >= 100 ? 'Open a story and tap Summarise' : Math.round(p * 4.87) + ' of 487 MB';
+const action = p >= 100 ? 'Done' : 'Cancel';
+const turn = t * 0.0025;
+const seeds = Array.from({ length: 100 }, (_, i) => {
+const a = i * 2.39996 + turn, r = 13.4 * Math.sqrt(i + 0.6);
+const g = ease((p - i) / 6 + (p >= 100 ? 1 : 0));
+const far = 182, x0 = 182.0 + far * Math.cos(a + 1.4), y0 = 160.0 + far * Math.sin(a + 1.4) * 0.85;
+return { x: mix(x0, 182.0 + r * Math.cos(a), g), y: mix(y0, 160.0 + r * Math.sin(a), g), r: mix(1.5, 3 + i * 0.022, g), c: '#CDAE74', o: p <= i ? 0 : mix(0.2, 1, g) };
+});
+return { seeds, big, small, action };
+}
+}
+</script>
+</body>
+</html>

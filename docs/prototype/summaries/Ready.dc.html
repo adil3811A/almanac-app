@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Ready</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600&family=Newsreader:opsz,wght@6..72,400&display=swap">
+<style>
+body{margin:0}
+a{color:#CDAE74}a:hover{color:#E0C48E}
+
+</style>
+</helmet>
+<div style="width: 412px; height: 915px; box-sizing: border-box; overflow: hidden; padding: 40px 24px 32px; background: #000000; color: #ECEAE6; font-family: 'Hanken Grotesk', system-ui, sans-serif; display: flex; flex-direction: column">
+<button type="button" aria-label="Back" style="display: grid; place-items: center; width: 48px; height: 48px; margin-left: -12px; padding: 0; border: 0; background: none; color: #ECEAE6; cursor: pointer"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5l-5 5 5 5"></path></svg></button>
+<div style="margin: 12px 0 12px"><h1 style="margin: 0; font-family: Newsreader, Georgia, serif; font-weight: 400; font-size: 36px; line-height: 40px; letter-spacing: -0.02em">Summaries on your phone</h1></div>
+<p style="margin: 0; font-size: 16px; line-height: 24px; color: #C9C6C0; min-height: 72px">{{ intro }}</p>
+<div style="flex: 1; display: flex; flex-direction: column; gap: 20px; padding-top: 16px">
+<svg aria-hidden="true" width="250" height="220" viewBox="0 0 364 320" fill="none" style="align-self: center; flex: none"><path d="M6 236 C30 236 34 204 52 206 S62 246 78 240 S84 200 98 206 S106 236 124 232 L124 82 Q124 58 148 58 L216 58 Q240 58 240 82 L240 252 Q240 276 216 276 L148 276 Q124 276 124 252 C124 240 136 236 150 236 L208 236 C222 236 222 214 208 214 L156 214 C142 214 142 192 156 192 L204 192 C232 192 230 134 214 130 Q187 134 182 164 Q177 134 150 130 Q177 126 182 96 Q187 126 214 130 C244 136 250 118 268 108 C292 96 288 70 274 76 S266 122 296 122 S318 90 306 86 S294 130 326 130 S346 118 358 118" stroke="#3A3A38" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"></path><path d="M6 236 C30 236 34 204 52 206 S62 246 78 240 S84 200 98 206 S106 236 124 232 L124 82 Q124 58 148 58 L216 58 Q240 58 240 82 L240 252 Q240 276 216 276 L148 276 Q124 276 124 252 C124 240 136 236 150 236 L208 236 C222 236 222 214 208 214 L156 214 C142 214 142 192 156 192 L204 192 C232 192 230 134 214 130 Q187 134 182 164 Q177 134 150 130 Q177 126 182 96 Q187 126 214 130 C244 136 250 118 268 108 C292 96 288 70 274 76 S266 122 296 122 S318 90 306 86 S294 130 326 130 S346 118 358 118" pathLength="100" stroke="#CDAE74" stroke-width="{{ ink }}" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="100 200" stroke-dashoffset="{{ rest }}" opacity="{{ glow }}"></path><path d="M6 236 C30 236 34 204 52 206 S62 246 78 240 S84 200 98 206 S106 236 124 232 L124 82 Q124 58 148 58 L216 58 Q240 58 240 82 L240 252 Q240 276 216 276 L148 276 Q124 276 124 252 C124 240 136 236 150 236 L208 236 C222 236 222 214 208 214 L156 214 C142 214 142 192 156 192 L204 192 C232 192 230 134 214 130 Q187 134 182 164 Q177 134 150 130 Q177 126 182 96 Q187 126 214 130 C244 136 250 118 268 108 C292 96 288 70 274 76 S266 122 296 122 S318 90 306 86 S294 130 326 130 S346 118 358 118" pathLength="100" stroke="#ECEAE6" stroke-width="{{ pen }}" stroke-linecap="round" stroke-dasharray="0.01 300" stroke-dashoffset="{{ tip }}"></path></svg>
+<sc-if value="{{ none }}" hint-placeholder-val="{{ true }}"><div role="group" aria-label="Choose a model" style="display: flex; flex-direction: column; gap: 10px"><sc-for list="{{ choices }}" as="m" hint-placeholder-count="2"><button type="button" aria-pressed="{{ m.on }}" onClick="{{ m.pick }}" style="display: flex; align-items: center; gap: 14px; width: 100%; min-height: 76px; box-sizing: border-box; padding: 12px 16px; border: 0; border-radius: 18px; background: {{ m.back }}; box-shadow: inset 0 0 0 1.5px {{ m.ring }}; color: #ECEAE6; text-align: left; font-family: inherit; cursor: pointer; transition: background 320ms ease, box-shadow 320ms ease"><span aria-hidden="true" style="flex: none; width: 20px; height: 20px; box-sizing: border-box; border-radius: 10px; border: {{ m.edge }}px solid {{ m.mark }}; transition: border 320ms ease"></span><span style="flex: 1"><span style="display: flex; justify-content: space-between; align-items: baseline; gap: 12px"><span style="font-size: 18px; line-height: 24px; font-weight: 500">{{ m.name }}</span><span style="font-size: 14px; color: #A9A6A0; font-variant-numeric: tabular-nums">{{ m.size }}</span></span><span style="display: block; margin-top: 2px; font-size: 14px; line-height: 20px; color: #A9A6A0">{{ m.note }}<span style="color: #CDAE74">{{ m.tag }}</span></span></span></button></sc-for></div></sc-if>
+<sc-if value="{{ added }}" hint-placeholder-val="{{ false }}"><div style="text-align: center">
+<p aria-live="polite" style="margin: 0; font-family: Newsreader, Georgia, serif; font-weight: 400; font-size: 30px; line-height: 36px; letter-spacing: -0.01em; font-variant-numeric: tabular-nums">{{ big }}</p>
+<p style="margin: 0; font-size: 14px; line-height: 21px; color: #9A9791; margin-top: 6px; font-variant-numeric: tabular-nums">{{ small }}</p>
+</div></sc-if>
+</div>
+<sc-if value="{{ none }}" hint-placeholder-val="{{ true }}"><div style="display: flex; flex-direction: column; gap: 12px">
+<button type="button" onClick="{{ start }}" style="min-height: 56px; border: 0; border-radius: 28px; background: #CDAE74; color: #000000; font: 600 17px 'Hanken Grotesk', sans-serif; cursor: pointer; padding: 0 28px">{{ action }}</button>
+<button type="button" onClick="{{ start }}" style="min-height: 56px; border: 0; border-radius: 28px; background: #1A1A19; color: #ECEAE6; font: 500 16px 'Hanken Grotesk', sans-serif; cursor: pointer; padding: 0 28px; background: none; color: #CDAE74; min-height: 48px">Import my own model</button>
+<p style="margin: 0; font-size: 14px; line-height: 21px; color: #9A9791; text-align: center">Downloads on Wi-Fi only.</p>
+</div></sc-if>
+<sc-if value="{{ busy }}" hint-placeholder-val="{{ false }}"><button type="button" onClick="{{ stop }}" style="min-height: 56px; border: 0; border-radius: 28px; background: #1A1A19; color: #ECEAE6; font: 500 16px 'Hanken Grotesk', sans-serif; cursor: pointer; padding: 0 28px">Cancel</button></sc-if>
+<sc-if value="{{ ready }}" hint-placeholder-val="{{ false }}"><div style="display: flex; flex-direction: column; gap: 12px">
+<button type="button" onClick="{{ change }}" style="min-height: 56px; border: 0; border-radius: 28px; background: #1A1A19; color: #ECEAE6; font: 500 16px 'Hanken Grotesk', sans-serif; cursor: pointer; padding: 0 28px">Choose another model</button>
+<button type="button" onClick="{{ remove }}" style="min-height: 56px; border: 0; border-radius: 28px; background: #1A1A19; color: #ECEAE6; font: 500 16px 'Hanken Grotesk', sans-serif; cursor: pointer; padding: 0 28px; background: none; color: #A9A6A0">Remove and free {{ size }}</button>
+</div></sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":412,"height":915}}'>
+class Component extends DCLogic {
+state = { at: 110, t: 0, pick: 1, have: 1 };
+componentDidMount() {
+const still = matchMedia('(prefers-reduced-motion: reduce)');
+this.clock = setInterval(() => {
+const { at, t, pick } = this.state;
+const run = this.running && at <= 104;
+if (!run) return;
+const next = run ? at + (at < 100 ? 0.4 : 0.05) : at;
+this.setState({ t: still.matches ? t : t + 1, at: next, ...(run && next > 104 ? { have: pick } : {}) });
+}, 40);
+}
+componentWillUnmount() { clearInterval(this.clock); }
+renderVals() {
+const { at, t, pick, have } = this.state;
+const none = at < 0, ready = at > 104, checking = at >= 100 && !ready;
+const models = [{ name: 'Small', size: '487 MB', total: 487, note: 'For most phones' }, { name: 'Better', size: '2.5 GB', total: 2482, note: 'For phones with more memory' }];
+const model = models[pick], amount = (mb) => pick ? (mb / 1000).toFixed(1) : Math.round(mb);
+const p = Math.min(100, Math.max(0, at));
+
+return {
+ink: none ? 0 : 3.5, rest: 100 - p, tip: -Math.min(99.98, p), pen: none || p >= 100 ? 0 : 13 + 2 * Math.sin(t * 0.18), glow: checking ? 0.7 + 0.3 * Math.cos(t * 0.12) : 1,
+none, ready, added: !none, busy: !none && !ready, size: model.size,
+choices: models.map((m, i) => ({ ...m, on: i === pick, back: i === pick ? '#262625' : '#1A1A19', ring: i === pick ? '#CDAE74' : 'transparent', mark: i === pick ? '#CDAE74' : '#8A8780', edge: i === pick ? 6 : 1.5, tag: i === have ? ', on your phone' : have < 0 && i === 0 ? ', best for yours' : '', pick: () => this.setState({ pick: i }) })),
+intro: ready ? 'Open a story and tap Summarise. The AI runs on this phone, so it also costs you nothing.' : 'Optional. An AI model reads the article and writes two sentences for you. Almanac works fully without it.',
+big: ready ? 'Ready' : checking ? 'Checking it works' : Math.floor(at) + '%',
+small: ready ? model.name + ' model, ' + model.size : checking ? 'This takes a few seconds' : amount(at * model.total / 100) + ' of ' + model.size + '. You can leave this screen.',
+action: pick === have ? 'Keep ' + model.name : 'Download ' + model.name + ', ' + model.size,
+start: () => { if (pick === have) { this.setState({ at: 110 }); return; } this.running = true; this.setState({ at: 0 }); },
+stop: () => { this.running = false; this.setState(have < 0 ? { at: -1 } : { at: 110, pick: have }); },
+change: () => { this.running = false; this.setState({ at: -1 }); },
+remove: () => { this.running = false; this.setState({ at: -1, have: -1 }); },
+};
+}
+}
+</script>
+</body>
+</html>
