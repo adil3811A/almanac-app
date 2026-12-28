@@ -74,12 +74,16 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.adil.almanac.audio.Listening
 import com.adil.almanac.audio.NowPlaying
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.first
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
-/** @param body null while it is being fetched, empty if it can't be. */
+/**
+ * @param body null while it is being fetched, empty if it can't be.
+ * @param onSwiped called once the reader knows that stories can be swiped. Null if they already do.
+ */
 @Composable
 fun StoryOverlay(
     stage: StoryStage,
@@ -87,9 +91,10 @@ fun StoryOverlay(
     onPrepare: (Long) -> Unit,
     listening: Listening? = null,
     now: NowPlaying? = null,
+    onSwiped: (() -> Unit)? = null,
 ) {
     val story = stage.story ?: return
-    key(stage.visit) { Story(stage, story, body, onPrepare, listening, now) }
+    key(stage.visit) { Story(stage, story, body, onPrepare, listening, now, onSwiped) }
 }
 
 /** Where the headline rests inside one full story, for the way back to its card. */
@@ -107,6 +112,7 @@ private fun Story(
     onPrepare: (Long) -> Unit,
     listening: Listening?,
     now: NowPlaying?,
+    onSwiped: (() -> Unit)?,
 ) {
     val progress = stage.progress
     val pages = stage.pages
@@ -120,6 +126,26 @@ private fun Story(
         snapshotFlow { progress.value }.first { it == 1f }
         arrived = true
     }
+    // Once, on the first story with others beside it. Swiping, closing or "Got it" ends it for good.
+    var hint by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        if (onSwiped == null || pages.size < 2) return@LaunchedEffect
+        snapshotFlow { arrived }.first { it }
+        delay(700)
+        hint = stage.isOpen && stage.turned == null
+    }
+    val learned = {
+        if (hint) {
+            hint = false
+            onSwiped?.invoke()
+        }
+    }
+    LaunchedEffect(stage.turned) {
+        if (stage.turned != null) {
+            hint = false
+            onSwiped?.invoke()
+        }
+    }
     val headlines = remember { pages.associate { it.id to Headline() } }
     val headline = headlines[story.id]
     // Where the headline rests inside the card.
@@ -130,6 +156,7 @@ private fun Story(
     LaunchedEffect(pager) { snapshotFlow { pager.settledPage }.drop(1).collect { stage.turnTo(pages[it]) } }
     // A swipe may still be gliding. The story that fills most of the screen is the one to close.
     val close = {
+        learned()
         stage.turnTo(pages[pager.currentPage])
         stage.close()
     }
@@ -206,6 +233,15 @@ private fun Story(
                 }
             }
         }
+        SwipeHint(
+            pager,
+            visible = hint && !pictures.isOpen,
+            onDone = learned,
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .padding(horizontal = 16.dp)
+                .padding(bottom = insets.calculateBottomPadding() + 16.dp + if (now != null) PlayerBarSpace else 0.dp),
+        )
         ExpandedPicture(pictures, backdrop, insets, bar = { bar })
 
         if (stage.hasCard) {

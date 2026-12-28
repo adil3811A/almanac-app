@@ -34,6 +34,14 @@ class TourTest {
     }
 
     @Test
+    fun theSwipeHintIsRememberedAndShownToEveryoneOnce() = runTest {
+        val store = SettingsStore(Saved(preferencesOf(booleanPreferencesKey("onboarded") to true)))
+        assertFalse(store.load().swiped)
+        store.save(store.load().copy(swiped = true))
+        assertTrue(store.load().swiped)
+    }
+
+    @Test
     fun someoneWhoAlreadyUsesTheAppIsNot() = runTest {
         val before = preferencesOf(booleanPreferencesKey("onboarded") to true)
         assertTrue(SettingsStore(Saved(before)).load().toured)

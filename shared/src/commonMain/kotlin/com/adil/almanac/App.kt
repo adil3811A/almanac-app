@@ -201,7 +201,10 @@ private fun Reader(
             tour = tour,
         )
     }
-    StoryOverlay(stage, today::body, today::prepare, listening, now)
+    StoryOverlay(
+        stage, today::body, today::prepare, listening, now,
+        onSwiped = if (settings.swiped) null else ({ choices.change { it.copy(swiped = true) } }),
+    )
     if (listening != null) {
         Box(hiddenWhen(settingsOpen || stage.pictures.isOpen).fillMaxSize(), Alignment.BottomCenter) {
             PlayerBar(listening, now, covered = { stage.pictures.progress.value })

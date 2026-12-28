@@ -239,8 +239,9 @@ fun TourOverlay(tour: Tour, onDone: () -> Unit) {
     }
 }
 
+/** A button on the light cards that explain something. */
 @Composable
-private fun Choice(label: String, main: Boolean, onClick: () -> Unit) = Box(
+internal fun Choice(label: String, main: Boolean, onClick: () -> Unit) = Box(
     Modifier
         .heightIn(min = 48.dp)
         .clip(CircleShape)

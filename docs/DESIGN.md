@@ -56,7 +56,8 @@ All movement uses 420 ms with easing `cubic-bezier(0.2, 0.8, 0.2, 1)`.
 ### Behaviour
 - The row of small lines is reading progress: one per story, and it turns gold once the story has been opened or heard.
 - The player bar has a line to drag, buttons for 10 seconds back and forward, and the time. (Adil, 27 December 2026.)
-- Settings has a "How Almanac works" page: five steps for everyone, who makes it, then "Under the hood" and a link to the app's code. It says only what the backend really does. (Adil, 27 December 2026.)
+- Settings has a "How Almanac works" page, "Many in, a few out": four levels of lines go from 44 grey to 4 gold, each drawn when it comes into view. Then a gold card about mistakes, a short "Under the hood", who makes it and two links. It says only what the backend really does. (Adil, 28 December 2026.)
+- The first full story says once that stories can be swiped, on a light card. The page leans over and back to show it. (Adil, 28 December 2026.)
 - The gold play button plays the chosen topic in order, starting from the top.
 - The first story's summary is open when the app starts.
 - A closed card shows only its rank and headline. The source and age appear when it opens. (Adil, 27 December 2026. The pictures in `screens/` are older.)

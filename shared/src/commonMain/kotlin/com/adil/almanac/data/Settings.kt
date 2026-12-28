@@ -25,6 +25,8 @@ data class Settings(
     val onboarded: Boolean = false,
     /** Has been shown around, once. */
     val toured: Boolean = false,
+    /** Knows that stories can be swiped. */
+    val swiped: Boolean = false,
 )
 
 const val SETTINGS_FILE = "settings.preferences_pb"
@@ -45,6 +47,7 @@ class SettingsStore(private val store: DataStore<Preferences>) {
             onboarded = it[ONBOARDED] ?: false,
             // Someone who was here before the tour existed already knows the app.
             toured = it[TOURED] ?: it[ONBOARDED] ?: false,
+            swiped = it[SWIPED] ?: false,
         )
     }
 
@@ -55,6 +58,7 @@ class SettingsStore(private val store: DataStore<Preferences>) {
             it[ALERTS] = settings.alerts
             it[ONBOARDED] = settings.onboarded
             it[TOURED] = settings.toured
+            it[SWIPED] = settings.swiped
         }
     }
 
@@ -64,6 +68,7 @@ class SettingsStore(private val store: DataStore<Preferences>) {
         val ALERTS = booleanPreferencesKey("alerts")
         val ONBOARDED = booleanPreferencesKey("onboarded")
         val TOURED = booleanPreferencesKey("toured")
+        val SWIPED = booleanPreferencesKey("swiped")
     }
 }
 
