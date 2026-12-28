@@ -1,7 +1,6 @@
 package com.adil.almanac.ui
 
 import androidx.compose.runtime.Immutable
-import androidx.compose.runtime.mutableStateMapOf
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.adil.almanac.audio.Track
@@ -35,7 +34,8 @@ data class StoryItem(
     /** Source and age: "Northwind blog, 2h ago". */
     val meta: String,
     val source: String,
-    val summary: String,
+    /** The publisher's own short text, or empty. */
+    val text: String,
     val topic: String,
     val read: Boolean,
     val url: String,
@@ -76,31 +76,13 @@ class TodayViewModel(private val repository: EditionRepository, settings: Flow<S
             .flowOn(Dispatchers.Default)
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), TodayState.Loading)
 
-    /** Full stories, ready before they are opened. An empty one couldn't be fetched. */
-    private val bodies = mutableStateMapOf<Long, List<String>>()
-    private val fetching = mutableSetOf<Long>()
-
-    fun body(id: Long): List<String>? = bodies[id]
-
-    /** Called when a summary opens, so the full story is there by the time it is wanted. */
-    fun prepare(id: Long) {
-        if (!bodies[id].isNullOrEmpty() || !fetching.add(id)) return
-        viewModelScope.launch {
-            bodies[id] = repository.body(id).orEmpty()
-            fetching -= id
-        }
-    }
-
     fun markRead(id: Long) {
         viewModelScope.launch { repository.markRead(id) }
     }
 
     /** A story that isn't on the screen: past the reader's number of stories, newer or older. */
     suspend fun find(id: Long): StoryItem? = withTimeoutOrNull(FINDING_MS) {
-        repository.story(id)?.let { (story, body) ->
-            if (body.isNotEmpty()) bodies[id] = body
-            story.toItem(Clock.System.now(), interests = emptySet())
-        }
+        repository.story(id)?.toItem(Clock.System.now(), interests = emptySet())
     }
 
     /** Called whenever the app comes to the front. Quiet: the saved edition stays on screen. */
@@ -108,9 +90,7 @@ class TodayViewModel(private val repository: EditionRepository, settings: Flow<S
         now.value = Clock.System.now()
         if (refreshing?.isActive == true) return
         refreshing = viewModelScope.launch {
-            val reached = repository.refresh()
-            unreachable.value = !reached
-            if (reached) repository.fetchBodies()
+            unreachable.value = !repository.refresh()
         }
     }
 }
@@ -126,7 +106,7 @@ private fun Story.toItem(now: Instant, interests: Set<String>) = StoryItem(
     title = title,
     meta = listOf(source, timeAgo(publishedAt, now)).filter { it.isNotEmpty() }.joinToString(", "),
     source = source,
-    summary = summary,
+    text = text,
     topic = topic,
     read = read,
     url = url,

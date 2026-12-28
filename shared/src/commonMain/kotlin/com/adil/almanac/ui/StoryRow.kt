@@ -128,10 +128,13 @@ fun StoryMeta(story: StoryItem, modifier: Modifier = Modifier) =
 @Composable
 fun StorySummary(story: StoryItem, modifier: Modifier = Modifier) =
     Column(modifier.fillMaxWidth().padding(start = 46.dp, end = 20.dp, bottom = 18.dp)) {
-        BasicText(story.summary, style = type.summary, color = { AlmanacColors.Summary })
+        if (story.text.isNotBlank()) {
+            BasicText(
+                story.text, Modifier.padding(bottom = 12.dp), style = type.summary, color = { AlmanacColors.Summary },
+            )
+        }
         BasicText(
             stringResource(Res.string.full_story),
-            Modifier.padding(top = 12.dp),
             style = type.topic,
             color = { AlmanacColors.Gold },
         )

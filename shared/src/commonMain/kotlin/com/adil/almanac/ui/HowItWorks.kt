@@ -2,8 +2,6 @@ package com.adil.almanac.ui
 
 import almanac.shared.generated.resources.Res
 import almanac.shared.generated.resources.back
-import almanac.shared.generated.resources.how_checks
-import almanac.shared.generated.resources.how_checks_text
 import almanac.shared.generated.resources.how_choose
 import almanac.shared.generated.resources.how_choose_text
 import almanac.shared.generated.resources.how_code
@@ -11,8 +9,10 @@ import almanac.shared.generated.resources.how_collect
 import almanac.shared.generated.resources.how_collect_text
 import almanac.shared.generated.resources.how_head
 import almanac.shared.generated.resources.how_mistakes
-import almanac.shared.generated.resources.how_writes
-import almanac.shared.generated.resources.how_writes_text
+import almanac.shared.generated.resources.how_phone
+import almanac.shared.generated.resources.how_phone_text
+import almanac.shared.generated.resources.how_words
+import almanac.shared.generated.resources.how_words_text
 import almanac.shared.generated.resources.maker_link
 import almanac.shared.generated.resources.maker_text
 import almanac.shared.generated.resources.tech_text
@@ -89,11 +89,11 @@ private class Level(
 private val Levels = listOf(
     Level(Res.string.how_collect, Res.string.how_collect_text, AlmanacColors.EmptyBar, 44, 10f, 56f),
     Level(Res.string.how_choose, Res.string.how_choose_text, AlmanacColors.Soft, 16, 22f, 60f),
-    Level(Res.string.how_writes, Res.string.how_writes_text, AlmanacColors.Text, 5, 46f, 64f),
-    Level(Res.string.how_checks, Res.string.how_checks_text, AlmanacColors.Gold, 4, 56f, 68f),
+    Level(Res.string.how_words, Res.string.how_words_text, AlmanacColors.Text, 8, 40f, 64f),
+    Level(Res.string.how_phone, Res.string.how_phone_text, AlmanacColors.Gold, 4, 56f, 68f),
 )
 
-/** Where the news comes from and what AI does. Say only what the backend really does. */
+/** Where the news comes from, what AI does and what stays on the phone. Say only what the backend really does. */
 @Composable
 fun HowItWorks(onBack: () -> Unit) {
     val scroll = rememberScrollState()

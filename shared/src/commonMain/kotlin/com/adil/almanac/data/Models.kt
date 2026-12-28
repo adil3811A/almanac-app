@@ -13,6 +13,9 @@ data class StoryDto(
     val id: Long,
     val title: String,
     val rank: Int = 0,
+    /** The publisher's own words. Empty if the page couldn't be read. */
+    val text: String = "",
+    /** What the backend called it before 29 December 2026. */
     val summary: String = "",
     val source: String = "",
     val url: String = "",
@@ -21,7 +24,6 @@ data class StoryDto(
     @SerialName("audio_url") val audioUrl: String? = null,
     /** An https address on the publisher's site. Many stories have none. */
     @SerialName("image_url") val imageUrl: String? = null,
-    val body: List<String> = emptyList(),
     /** Companies and topics, spelled as in [InterestGroups]. */
     val tags: List<String> = emptyList(),
 )
@@ -39,7 +41,8 @@ data class Story(
     val id: Long,
     val rank: Int,
     val title: String,
-    val summary: String,
+    /** The publisher's own short text, or empty. */
+    val text: String,
     val source: String,
     val url: String,
     val publishedAt: String,

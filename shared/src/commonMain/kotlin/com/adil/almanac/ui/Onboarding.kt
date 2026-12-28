@@ -308,7 +308,7 @@ private fun AlertsStep(current: Boolean, today: TodayState.Ready?, onFinish: (Bo
                         style = type.alert, maxLines = 2, overflow = TextOverflow.Ellipsis,
                     )
                     BasicText(
-                        story.summary, Modifier.padding(top = 2.dp),
+                        story.text, Modifier.padding(top = 2.dp),
                         style = type.note, color = { AlmanacColors.Summary }, maxLines = 2, overflow = TextOverflow.Ellipsis,
                     )
                 }

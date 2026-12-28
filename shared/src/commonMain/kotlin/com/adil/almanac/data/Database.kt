@@ -25,14 +25,12 @@ data class StoryRow(
     val date: String,
     val rank: Int,
     val title: String,
-    val summary: String,
+    val text: String,
     val source: String,
     val url: String,
     val publishedAt: String,
     val topic: String,
     val audioUrl: String?,
-    /** Paragraphs as a JSON list. Null until the full story has been fetched. */
-    val body: String? = null,
     /** A JSON list. */
     @ColumnInfo(defaultValue = "[]") val tags: String = "[]",
     val imageUrl: String? = null,
@@ -60,12 +58,6 @@ interface EditionDao {
     @Query("SELECT etag FROM edition_tag")
     suspend fun etag(): String?
 
-    @Query("SELECT body FROM stories WHERE id = :id")
-    suspend fun body(id: Long): String?
-
-    @Query("UPDATE stories SET body = :body WHERE id = :id")
-    suspend fun saveBody(id: Long, body: String)
-
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun markRead(row: ReadRow)
 
@@ -86,7 +78,7 @@ interface EditionDao {
     }
 }
 
-@Database(entities = [StoryRow::class, ReadRow::class, TagRow::class], version = 3, exportSchema = false)
+@Database(entities = [StoryRow::class, ReadRow::class, TagRow::class], version = 4, exportSchema = false)
 @ConstructedBy(AlmanacDatabaseConstructor::class)
 abstract class AlmanacDatabase : RoomDatabase() {
     abstract fun edition(): EditionDao
@@ -114,7 +106,15 @@ internal object AddPictures : Migration(2, 3) {
     }
 }
 
+/** The backend sends one short text for each story now, and no full story. Reading progress is kept. */
+internal object OneText : Migration(3, 4) {
+    override suspend fun migrate(connection: SQLiteConnection) {
+        connection.execSQL("ALTER TABLE stories RENAME COLUMN summary TO text")
+        connection.execSQL("ALTER TABLE stories DROP COLUMN body")
+    }
+}
+
 const val DATABASE_NAME = "almanac.db"
 
 fun RoomDatabase.Builder<AlmanacDatabase>.open(io: CoroutineDispatcher): AlmanacDatabase =
-    setDriver(BundledSQLiteDriver()).addMigrations(AddTags, AddPictures).setQueryCoroutineContext(io).build()
+    setDriver(BundledSQLiteDriver()).addMigrations(AddTags, AddPictures, OneText).setQueryCoroutineContext(io).build()

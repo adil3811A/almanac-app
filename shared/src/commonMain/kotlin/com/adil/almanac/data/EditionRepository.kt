@@ -37,65 +37,38 @@ class EditionRepository(
             val reached = attempt {
                 val saved = dao.stories()
                 val fetched = api.today(if (saved.isEmpty()) null else dao.etag())
-                if (fetched != null) save(fetched.edition, fetched.etag, saved)
+                if (fetched != null) save(fetched.edition, fetched.etag)
             }
             if (!reached && sample != null && dao.stories().isEmpty()) {
-                attempt { save(AlmanacJson.decodeFromString(sample.invoke()), etag = null, saved = emptyList()) }
+                attempt { save(AlmanacJson.decodeFromString(sample.invoke()), etag = null) }
             }
             reached
         }
     }
 
-    /** Fetches full stories ahead of time, so they open at once and can be read offline. */
-    suspend fun fetchBodies() = withContext(worker) {
-        for (row in dao.stories()) {
-            if (row.body == null && !attempt { fetchBody(row.id) }) break
-        }
-    }
-
-    /** The full story, or null if it was never fetched and can't be now. */
-    suspend fun body(id: Long): List<String>? = withContext(worker) {
-        if (dao.body(id) == null) attempt { fetchBody(id) }
-        dao.body(id)?.let { AlmanacJson.decodeFromString<List<String>>(it) }
-    }
-
     /**
-     * A story asked for from outside the app, with its text. An alert can be newer than the saved edition,
+     * A story asked for from outside the app. An alert can be newer than the saved edition,
      * or about a story that has left it. Null if it can't be found.
      */
-    suspend fun story(id: Long): Pair<Story, List<String>>? = withContext(worker) {
+    suspend fun story(id: Long): Story? = withContext(worker) {
         suspend fun saved() = edition.first()?.stories?.find { it.id == id }
         val story = saved() ?: run {
             refresh()
             saved()
         }
-        if (story != null) return@withContext story to body(id).orEmpty()
-        var found: Pair<Story, List<String>>? = null
-        attempt {
-            val dto = api.story(id)
-            found = dto.toRow(date = "").toStory(read = false) to dto.body
-        }
+        if (story != null) return@withContext story
+        var found: Story? = null
+        attempt { found = api.story(id).toRow(date = "").toStory(read = false) }
         found
     }
 
     suspend fun markRead(id: Long) = dao.markRead(ReadRow(id))
 
-    private suspend fun fetchBody(id: Long) =
-        dao.saveBody(id, AlmanacJson.encodeToString(api.story(id).body))
-
-    private suspend fun save(edition: EditionDto, etag: String?, saved: List<StoryRow>) {
-        val old = saved.associateBy { it.id }
-        val rows = edition.stories.distinctBy { it.id }.map { story ->
-            val row = story.toRow(edition.date)
-            // Keep the full story unless the backend has rewritten this one.
-            val before = old[row.id]
-            if (before?.title == row.title && before.summary == row.summary) row.copy(body = before.body) else row
-        }
-        dao.replaceEdition(rows, etag)
-    }
+    private suspend fun save(edition: EditionDto, etag: String?) =
+        dao.replaceEdition(edition.stories.distinctBy { it.id }.map { it.toRow(edition.date) }, etag)
 
     private fun StoryRow.toStory(read: Boolean) = Story(
-        id, rank, title, summary, source, url, publishedAt, topic,
+        id, rank, title, text, source, url, publishedAt, topic,
         audioUrl = audioUrl?.takeIf { it.isNotBlank() }?.let(api::address),
         read = read, tags = AlmanacJson.decodeFromString(tags), imageUrl = imageUrl,
     )
@@ -111,4 +84,4 @@ class EditionRepository(
 }
 
 private fun StoryDto.toRow(date: String) =
-    StoryRow(id, date, rank, title, summary, source, url, publishedAt, topic, audioUrl, tags = AlmanacJson.encodeToString(tags), imageUrl = imageUrl)
+    StoryRow(id, date, rank, title, text.ifBlank { summary }, source, url, publishedAt, topic, audioUrl, tags = AlmanacJson.encodeToString(tags), imageUrl = imageUrl)

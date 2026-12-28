@@ -1,5 +1,6 @@
 package com.adil.almanac.data
 
+import androidx.room3.migration.Migration
 import androidx.sqlite.SQLiteConnection
 import androidx.sqlite.SQLiteStatement
 import io.ktor.client.HttpClient
@@ -57,14 +58,14 @@ class EditionRepositoryTest {
         val repository = repository { request ->
             when (request.url.encodedPath) {
                 "/v1/edition/today" -> respond(edition(1L to "A"))
-                "/v1/stories/7" -> respond("""{"id":7,"title":"Old","body":["One."],"audio_url":"/audio/7.mp3"}""")
+                "/v1/stories/7" -> respond("""{"id":7,"title":"Old","text":"One.","audio_url":"/audio/7.mp3"}""")
                 else -> respond("", HttpStatusCode.NotFound)
             }
         }
-        val (story, body) = repository.story(7)!!
+        val story = repository.story(7)!!
         assertEquals("Old", story.title)
         assertEquals("http://test/audio/7.mp3", story.audioUrl)
-        assertEquals(listOf("One."), body)
+        assertEquals("One.", story.text)
         assertNull(repository.story(8))
         // It doesn't slip into today's list.
         assertEquals(listOf(1L), repository.edition.first()!!.stories.map { it.id })
@@ -83,9 +84,9 @@ class EditionRepositoryTest {
 
     @Test
     fun survivesUnknownMissingAndNullFields() = runTest {
-        val json = """{"date":"2026-12-26","new":{"a":1},"stories":[{"id":1,"title":"T","summary":null,"tags":["x"]}]}"""
+        val json = """{"date":"2026-12-26","new":{"a":1},"stories":[{"id":1,"title":"T","text":null,"summary":null,"tags":["x"]}]}"""
         assertTrue(repository { respond(json) }.refresh())
-        assertEquals("", dao.stories().single().summary)
+        assertEquals("", dao.stories().single().text)
     }
 
     @Test
@@ -122,27 +123,24 @@ class EditionRepositoryTest {
     }
 
     @Test
-    fun readingProgressAndFullStoriesSurviveANewEdition() = runTest {
+    fun readingProgressSurvivesANewEdition() = runTest {
         var titles = arrayOf(1L to "A", 2L to "B")
-        var bodyRequests = 0
-        val repository = repository { request ->
-            if ("stories" in request.url.encodedPath) {
-                bodyRequests++
-                respond("""{"id":1,"title":"A","body":["One","Two"]}""")
-            } else respond(edition(*titles))
-        }
+        val repository = repository { respond(edition(*titles)) }
         repository.refresh()
-        repository.fetchBodies()
         repository.markRead(1)
         titles = arrayOf(3L to "C", 1L to "A", 2L to "B rewritten")
         repository.refresh()
-
         assertEquals(listOf(false, true, false), repository.edition.first()!!.stories.map { it.read })
-        assertEquals(2, bodyRequests)
-        assertEquals(listOf("One", "Two"), repository.body(1))
-        assertEquals(2, bodyRequests, "Story 1 was already saved")
-        repository.body(2)
-        assertEquals(3, bodyRequests, "Story 2 was rewritten, so it is fetched again")
+    }
+
+    @Test
+    fun readsTheTextOfBothBackends() = runTest {
+        val json = """{"date":"2026-12-29","stories":[{"id":1,"title":"A","rank":1,"text":"New.","summary":"Old."},
+            {"id":2,"title":"B","rank":2,"summary":"Old."},{"id":3,"title":"C","rank":3,"text":"New."},
+            {"id":4,"title":"D","rank":4,"text":"","summary":""}]}"""
+        val repository = repository { respond(json) }
+        repository.refresh()
+        assertEquals(listOf("New.", "Old.", "New.", ""), repository.edition.first()!!.stories.map { it.text })
     }
 
     @Test
@@ -154,28 +152,19 @@ class EditionRepositoryTest {
         assertEquals(listOf("https://a.com/p.jpg", null, null), repository.edition.first()!!.stories.map { it.imageUrl })
     }
 
-    @Test
-    fun aPictureThatArrivesLaterKeepsTheSavedFullStory() = runTest {
-        var picture = "null"
-        var bodies = 0
-        val repository = repository { request ->
-            if ("stories" in request.url.encodedPath) respond("""{"id":1,"title":"A","body":["One"]}""").also { bodies++ }
-            else respond("""{"date":"2026-12-26","stories":[{"id":1,"title":"A","rank":1,"image_url":$picture}]}""")
-        }
-        repository.refresh()
-        repository.fetchBodies()
-        picture = "\"https://a.com/p.jpg\""
-        repository.refresh()
-        assertEquals("https://a.com/p.jpg", repository.edition.first()!!.stories.single().imageUrl)
-        assertEquals(listOf("One"), repository.body(1))
-        assertEquals(1, bodies)
-    }
-
     /** Runs on the commands only: the phone's own SQLite isn't available in this test. */
     @Test
-    fun theUpdateKeepsReadingProgressAndForgetsTheTag() = runTest {
+    fun theUpdatesKeepReadingProgress() = runTest {
+        assertEquals(listOf("ALTER TABLE stories ADD COLUMN imageUrl TEXT", "DELETE FROM edition_tag"), commandsOf(AddPictures))
+        assertEquals(
+            listOf("ALTER TABLE stories RENAME COLUMN summary TO text", "ALTER TABLE stories DROP COLUMN body"),
+            commandsOf(OneText),
+        )
+    }
+
+    private suspend fun commandsOf(update: Migration): List<String> {
         val commands = mutableListOf<String>()
-        AddPictures.migrate(object : SQLiteConnection {
+        update.migrate(object : SQLiteConnection {
             override fun prepare(sql: String): SQLiteStatement {
                 commands += sql
                 return Proxy.newProxyInstance(javaClass.classLoader, arrayOf(SQLiteStatement::class.java)) { _, method, _ ->
@@ -184,12 +173,12 @@ class EditionRepositoryTest {
             }
             override fun close() = Unit
         })
-        assertEquals(listOf("ALTER TABLE stories ADD COLUMN imageUrl TEXT", "DELETE FROM edition_tag"), commands)
+        return commands
     }
 
     @Test
     fun aStoryThatCannotBeFetchedIsNull() = runTest {
-        assertNull(repository { respond("", HttpStatusCode.NotFound) }.body(9))
+        assertNull(repository { respond("", HttpStatusCode.NotFound) }.story(9))
     }
 }
 
@@ -202,10 +191,6 @@ private class FakeDao : EditionDao {
     override fun watchReads(): Flow<List<Long>> = reads
     override suspend fun stories() = rows.value
     override suspend fun etag() = tag
-    override suspend fun body(id: Long) = rows.value.find { it.id == id }?.body
-    override suspend fun saveBody(id: Long, body: String) {
-        rows.value = rows.value.map { if (it.id == id) it.copy(body = body) else it }
-    }
     override suspend fun markRead(row: ReadRow) { reads.value += row.storyId }
     override suspend fun clearStories() { rows.value = emptyList() }
     override suspend fun insertStories(rows: List<StoryRow>) { this.rows.value = rows.sortedBy { it.rank } }

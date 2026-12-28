@@ -152,7 +152,6 @@ private fun Reader(
             // A story tapped on the widget comes instead of the one that was open.
             val tapped = state.stories.any { it.id == asked }
             state.stories.find { it.id == reading && !tapped }?.let {
-                today.prepare(it.id)
                 stage.restore(it, visit)
             }
             restored = true
@@ -173,7 +172,6 @@ private fun Reader(
                 pickerOpen = false
                 howOpen = false
                 settingsOpen = false
-                today.prepare(it.id)
                 stage.show(it)
             }
             onAsked()
@@ -193,7 +191,6 @@ private fun Reader(
             state = state,
             stage = stage,
             forYou = settings.interests.isNotEmpty(),
-            onPrepare = today::prepare,
             onSettings = { settingsOpen = true },
             onRetry = today::refresh,
             listening = listening,
@@ -202,7 +199,7 @@ private fun Reader(
         )
     }
     StoryOverlay(
-        stage, today::body, today::prepare, listening, now,
+        stage, listening, now,
         onSwiped = if (settings.swiped) null else ({ choices.change { it.copy(swiped = true) } }),
     )
     if (listening != null) {

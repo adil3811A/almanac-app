@@ -74,7 +74,6 @@ fun TodayScreen(
     state: TodayState,
     stage: StoryStage,
     forYou: Boolean,
-    onPrepare: (Long) -> Unit,
     onSettings: () -> Unit,
     onRetry: () -> Unit,
     listening: Listening? = null,
@@ -102,7 +101,7 @@ fun TodayScreen(
         when (state) {
             TodayState.Loading -> Unit
             TodayState.Unreachable -> Unreachable(onRetry)
-            is TodayState.Ready -> Edition(state, stage, forYou, onPrepare, onSettings, listening, now, tour)
+            is TodayState.Ready -> Edition(state, stage, forYou, onSettings, listening, now, tour)
         }
     }
 }
@@ -112,7 +111,6 @@ private fun Edition(
     state: TodayState.Ready,
     stage: StoryStage,
     forYou: Boolean,
-    onPrepare: (Long) -> Unit,
     onSettings: () -> Unit,
     listening: Listening?,
     now: NowPlaying?,
@@ -132,8 +130,6 @@ private fun Edition(
     val read = remember(state.stories) { state.stories.map { it.read } }
     // Until the reader chooses, the first story is open.
     val open = if (openId == NOT_CHOSEN) shown.firstOrNull()?.id else openId
-
-    LaunchedEffect(open) { if (open != null && open != NONE) onPrepare(open) }
 
     val scope = rememberCoroutineScope()
     val scrubber = remember(list) { Scrubber(list, scope) }

@@ -1,12 +1,10 @@
 package com.adil.almanac.ui
 
 import almanac.shared.generated.resources.Res
-import almanac.shared.generated.resources.body_missing
 import almanac.shared.generated.resources.close_story
 import almanac.shared.generated.resources.listen
 import almanac.shared.generated.resources.pause
 import almanac.shared.generated.resources.read_original
-import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
@@ -81,20 +79,17 @@ import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * @param body null while it is being fetched, empty if it can't be.
  * @param onSwiped called once the reader knows that stories can be swiped. Null if they already do.
  */
 @Composable
 fun StoryOverlay(
     stage: StoryStage,
-    body: (Long) -> List<String>?,
-    onPrepare: (Long) -> Unit,
     listening: Listening? = null,
     now: NowPlaying? = null,
     onSwiped: (() -> Unit)? = null,
 ) {
     val story = stage.story ?: return
-    key(stage.visit) { Story(stage, story, body, onPrepare, listening, now, onSwiped) }
+    key(stage.visit) { Story(stage, story, listening, now, onSwiped) }
 }
 
 /** Where the headline rests inside one full story, for the way back to its card. */
@@ -108,8 +103,6 @@ private class Headline {
 private fun Story(
     stage: StoryStage,
     story: StoryItem,
-    body: (Long) -> List<String>?,
-    onPrepare: (Long) -> Unit,
     listening: Listening?,
     now: NowPlaying?,
     onSwiped: (() -> Unit)?,
@@ -208,8 +201,7 @@ private fun Story(
                 key = { pages[it].id },
             ) { page ->
                 val item = pages[page]
-                LaunchedEffect(item.id) { onPrepare(item.id) }
-                Page(stage, item, body(item.id), headlines.getValue(item.id), top, if (now != null) PlayerBarSpace else 0.dp, pictures, expand)
+                Page(stage, item, headlines.getValue(item.id), top, if (now != null) PlayerBarSpace else 0.dp, pictures, expand)
             }
 
             Box(
@@ -262,7 +254,7 @@ private fun Story(
 
 @Composable
 private fun Page(
-    stage: StoryStage, story: StoryItem, body: List<String>?, headline: Headline, top: Dp, below: Dp,
+    stage: StoryStage, story: StoryItem, headline: Headline, top: Dp, below: Dp,
     pictures: PictureStage, onPicture: (Picture, LayoutCoordinates) -> Unit,
 ) {
     val scroll = rememberScrollState()
@@ -290,8 +282,7 @@ private fun Page(
                     story.meta, Modifier.padding(top = 16.dp), style = type.label, color = { AlmanacColors.Small },
                 )
                 if (story.hasPicture) StoryPicture(stage, story, pictures, onPicture, Modifier.padding(top = 24.dp))
-                BasicText(story.summary, Modifier.padding(top = 28.dp), style = type.opening)
-                Body(stage, body)
+                if (story.text.isNotBlank()) BasicText(story.text, Modifier.padding(top = 28.dp), style = type.opening)
                 if (story.url.startsWith("http")) Original(story.url)
             }
         }
@@ -359,34 +350,6 @@ private fun CardFace(
             onTitleText = onTitleText,
         ) { StoryMeta(story, fade) }
         StorySummary(story, fade)
-    }
-}
-
-@Composable
-private fun Body(stage: StoryStage, body: List<String>?) {
-    // Text that arrives during the movement waits for its end, then fades in.
-    var shown by remember { mutableStateOf(body) }
-    val fade = remember { Animatable(if (body != null) 1f else 0f) }
-    LaunchedEffect(body) {
-        if (body == null || body == shown) return@LaunchedEffect
-        snapshotFlow { stage.progress.value }.first { it == 1f }
-        shown = body
-        fade.animateTo(1f, almanacTween())
-    }
-    Column(Modifier.graphicsLayer { alpha = fade.value }) {
-        val text = shown
-        when {
-            text == null -> Unit
-            text.isEmpty() -> BasicText(
-                stringResource(Res.string.body_missing),
-                Modifier.padding(top = 20.dp),
-                style = type.summary,
-                color = { AlmanacColors.Small },
-            )
-            else -> text.forEach {
-                BasicText(it, Modifier.padding(top = 20.dp), style = type.body, color = { AlmanacColors.Body })
-            }
-        }
     }
 }
 
