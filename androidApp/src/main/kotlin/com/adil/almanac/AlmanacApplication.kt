@@ -16,7 +16,7 @@ class AlmanacApplication : Application(), RepositorySource {
         private set
 
     override val repository: EditionRepository by lazy {
-        createRepository(this, BuildConfig.BASE_URL, sample = if (BuildConfig.BUILD_TYPE == "release") null else ::sample)
+        createRepository(this, BuildConfig.BASE_URL)
     }
 
     val listening by lazy { AndroidListening(this) }
@@ -31,6 +31,4 @@ class AlmanacApplication : Application(), RepositorySource {
         keepWidgetsFresh(this)
         followAlerts(this, settings.alerts, if (BuildConfig.BUILD_TYPE == "release") "breaking" else "breaking-test")
     }
-
-    private suspend fun sample() = assets.open("sample-edition.json").bufferedReader().use { it.readText() }
 }

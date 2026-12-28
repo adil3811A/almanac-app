@@ -72,9 +72,9 @@ What to expect today:
 - Company and interest tags, and audio, may not exist yet. Treat them as optional and ignore unknown fields, so the app never crashes when the backend changes.
 - With no tags, For you shows its quiet-day message. With no audio, hide the play buttons.
 
-Reaching it from a phone by USB: run `adb reverse tcp:8000 tcp:8000`, then use `http://localhost:8000`. Allow plain HTTP in debug builds only.
+Every build uses the live backend, `https://almanac-ai-news.web.app`, and never shows sample stories. (Adil, 28 December 2026.)
 
-Also save one real response as a test file, so the app can run without the backend.
+One real response is saved as a file for the automatic tests only.
 
 ## Rules for smoothness
 
@@ -214,8 +214,8 @@ Builds: one at a time, never in parallel. Building `trial` next to Android Studi
 
 | Build | Backend | Use |
 |---|---|---|
-| `debug` | `localhost:8000`, or the saved sample | Writing code |
+| `debug` | Same as `release` | Writing code |
 | `trial` | Same as `release` | Judging smoothness on the phone. Installs as "Almanac test", beside the real app, and gets only test alerts |
 | `release` | `https://almanac-ai-news.web.app` | The store |
 
-`./gradlew :androidApp:installTrial`. For `debug`, first run `adb reverse tcp:8000 tcp:8000`
+`./gradlew :androidApp:installTrial`

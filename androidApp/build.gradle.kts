@@ -43,6 +43,8 @@ android {
         targetSdk = libs.versions.android.targetSdk.get().toInt()
         versionCode = 3
         versionName = "1.0.2"
+        // Firebase Hosting, in every build. The backend uploads each edition there as plain files.
+        buildConfigField("String", "BASE_URL", "\"https://almanac-ai-news.web.app\"")
     }
     packaging {
         resources {
@@ -58,16 +60,8 @@ android {
         }
     }
     buildTypes {
-        debug {
-            // The backend runs on the computer and is reached with: adb reverse tcp:8000 tcp:8000
-            buildConfigField("String", "BASE_URL", "\"http://localhost:8000\"")
-            manifestPlaceholders["plainHttp"] = "true"
-        }
         release {
             signingConfig = signingConfigs.findByName("upload")
-            // Firebase Hosting. The backend uploads each edition there as plain files.
-            buildConfigField("String", "BASE_URL", "\"https://almanac-ai-news.web.app\"")
-            manifestPlaceholders["plainHttp"] = "false"
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(
@@ -75,7 +69,7 @@ android {
                 "proguard-rules.pro"
             )
         }
-        // The same as release, with test alerts and the sample edition. Use it to judge smoothness on a phone.
+        // The same as release, with test alerts. Use it to judge smoothness on a phone.
         create("trial") {
             initWith(getByName("release"))
             // Sits beside the real app on a phone, as "Almanac test".
@@ -83,11 +77,6 @@ android {
             signingConfig = signingConfigs.getByName("debug")
             matchingFallbacks += "release"
         }
-    }
-    sourceSets {
-        // One real saved response, so these builds can run without the backend. Never in release.
-        getByName("debug").assets.srcDir("src/sample/assets")
-        getByName("trial").assets.srcDir("src/sample/assets")
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_11

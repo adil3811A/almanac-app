@@ -17,7 +17,7 @@
         android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
         android:theme="@style/Theme.Almanac"
-        android:usesCleartextTraffic="${plainHttp}">
+        android:usesCleartextTraffic="false">
         <activity
             android:exported="true"
             android:launchMode="singleTop"
