@@ -184,7 +184,7 @@ Do them in order. Each one ends with something Adil can see on his phone. **Stop
 
 ## Now: summaries on the phone
 
-Written 29 December 2026. Branch `phone-summaries`, not merged into `main` yet. The rules for them are in `docs/DESIGN.md`, "Summaries on your phone".
+Written 29 December 2026. Merged into `main` on 30 December 2026, so Adil can test everything. Still hidden in the store version. The rules for them are in `docs/DESIGN.md`, "Summaries on your phone".
 
 **Decided by Adil:** a model is optional. A summary is written only after a tap on Summarise. The phone opens the article itself; the article is never shown or kept. Import takes `.litertlm` files only. Listening will use the phone's own voice.
 
