@@ -114,7 +114,7 @@
     <string name="model_stopped">That didn’t finish. Please try again.</string>
     <string name="model_wrong_file">That isn’t a .litertlm model file.</string>
     <string name="model_no_work">This model doesn’t work on your phone.</string>
-    <string name="model_percent">%1$d%%</string>
+    <string name="model_percent">%1$d%</string>
     <string name="model_amount">%1$s of %2$s. You can leave this screen.</string>
     <string name="model_checking">Checking it works</string>
     <string name="model_checking_note">This takes a few seconds</string>

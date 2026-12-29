@@ -4,6 +4,7 @@ import com.adil.almanac.ui.siteOf
 import com.adil.almanac.ui.sizeOf
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 
 class ModelWordsTest {
     @Test
@@ -19,5 +20,11 @@ class ModelWordsTest {
         assertEquals("bbc.com", siteOf("https://www.bbc.com/news/articles/x?a=1"))
         assertEquals("epoch.ai", siteOf("https://epoch.ai"))
         assertEquals("a.org", siteOf("http://a.org?x=/y"))
+    }
+
+    /** Compose shows "%%" as it is, unlike Android's own texts. */
+    @Test
+    fun noTextHasTwoPercentSigns() {
+        assertFalse("%%" in java.io.File("src/commonMain/composeResources/values/strings.xml").readText())
     }
 }
