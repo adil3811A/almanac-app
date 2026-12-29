@@ -31,6 +31,8 @@ data class StoryRow(
     val publishedAt: String,
     val topic: String,
     val audioUrl: String?,
+    /** The article's paragraphs as a JSON list. Null until it has been read. */
+    val body: String? = null,
     /** A JSON list. */
     @ColumnInfo(defaultValue = "[]") val tags: String = "[]",
     val imageUrl: String? = null,
@@ -81,6 +83,12 @@ interface EditionDao {
     @Query("SELECT etag FROM edition_tag")
     suspend fun etag(): String?
 
+    @Query("SELECT body FROM stories WHERE id = :id")
+    suspend fun body(id: Long): String?
+
+    @Query("UPDATE stories SET body = :body WHERE id = :id")
+    suspend fun saveBody(id: Long, body: String)
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun markRead(row: ReadRow)
 
@@ -101,7 +109,7 @@ interface EditionDao {
     }
 }
 
-@Database(entities = [StoryRow::class, ReadRow::class, TagRow::class, SummaryRow::class], version = 5, exportSchema = false)
+@Database(entities = [StoryRow::class, ReadRow::class, TagRow::class, SummaryRow::class], version = 6, exportSchema = false)
 @ConstructedBy(AlmanacDatabaseConstructor::class)
 abstract class AlmanacDatabase : RoomDatabase() {
     abstract fun edition(): EditionDao
@@ -146,7 +154,13 @@ internal object AddSummaries : Migration(4, 5) {
     )
 }
 
+/** Articles are kept again, now read by the phone itself. */
+internal object AddArticles : Migration(5, 6) {
+    override suspend fun migrate(connection: SQLiteConnection) =
+        connection.execSQL("ALTER TABLE stories ADD COLUMN body TEXT")
+}
+
 const val DATABASE_NAME = "almanac.db"
 
 fun RoomDatabase.Builder<AlmanacDatabase>.open(io: CoroutineDispatcher): AlmanacDatabase =
-    setDriver(BundledSQLiteDriver()).addMigrations(AddTags, AddPictures, OneText, AddSummaries).setQueryCoroutineContext(io).build()
+    setDriver(BundledSQLiteDriver()).addMigrations(AddTags, AddPictures, OneText, AddSummaries, AddArticles).setQueryCoroutineContext(io).build()

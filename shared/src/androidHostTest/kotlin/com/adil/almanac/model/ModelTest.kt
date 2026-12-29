@@ -1,18 +1,11 @@
 package com.adil.almanac.model
 
-import io.ktor.client.HttpClient
-import io.ktor.client.engine.mock.MockEngine
-import io.ktor.client.engine.mock.respond
-import io.ktor.http.HttpHeaders
-import io.ktor.http.HttpStatusCode
-import io.ktor.http.headersOf
 import java.io.File
 import java.io.IOException
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
-import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.flow.flow
@@ -54,41 +47,10 @@ class ModelTest {
     }
 
     @Test
-    fun findsTheArticleInAPage() {
-        val text = articleText(
-            """<html><script>if (a < b) { "<p>$long</p>" }</script><!-- <p>$long</p> -->
-            <header><p>$long</p></header><article><p>Teaser</p></article>
-            <main><ARTICLE class="x"><p>First &amp; <b>bold</b>&#8217;s. $long</p><p>Share</p><pre>no</pre>
-            <aside><p>Advert. $long</p></aside><p class='y'>Second. $long $long $long $long</p></ARTICLE></main>
-            <p>Below. $long</p></html>""",
-        )!!
-        assertTrue(text.startsWith("First & bold’s."))
-        assertTrue("Second." in text)
-        for (word in listOf("Advert", "Below", "Share", "Teaser", "if (a")) assertFalse(word in text, word)
-    }
-
-    @Test
-    fun aNoticeIsNoArticle() {
-        assertNull(articleText("<p>Please turn on JavaScript and accept cookies to go on reading this page.</p>"))
-        assertNull(articleText(""))
-        assertNull(articleText("<p>never closed"))
-        assertNull(articleText("a < b <"))
-    }
-
-    @Test
-    fun tellsAClosedSiteFromNoConnection() = runTest {
-        suspend fun read(url: String = "https://a.com/x", answer: suspend () -> Pair<String, HttpStatusCode>) =
-            ArticleReader(HttpClient(MockEngine {
-                val (body, status) = answer()
-                respond(body, status, headersOf(HttpHeaders.ContentType, "text/html; charset=utf-8"))
-            })).read(url)
-        assertIs<Page.Read>(read { "<p>$long $long $long</p>" to HttpStatusCode.OK })
-        assertEquals(Page.Closed, read { "" to HttpStatusCode.Forbidden })
-        assertEquals(Page.Closed, read { "<p>Hi</p>" to HttpStatusCode.OK })
-        assertEquals(Page.Offline, read { throw IOException() })
-        assertEquals(Page.Closed, read("https://about.facebook.com/x") { error("must not be opened") })
-        assertEquals(Page.Closed, read("https://ai.meta.com/x") { error("must not be opened") })
-        assertTrue(allowed("https://notmeta.com/x"))
+    fun theModelReadsWholeParagraphsOnly() {
+        assertEquals("$long\n$long$long", plainText(listOf("## A heading that is long enough to be taken for a real paragraph", long, "Share", "• $long", long + long)))
+        assertNull(plainText(listOf("Please turn on JavaScript and accept cookies to go on reading this page.")))
+        assertNull(plainText(emptyList()))
     }
 
     @Test

@@ -11,7 +11,9 @@ import kotlinx.coroutines.Dispatchers
 class Storage(private val context: Context, baseUrl: String) {
     private val database = Room.databaseBuilder<AlmanacDatabase>(context, DATABASE_NAME).open(Dispatchers.IO)
 
-    val repository = EditionRepository(AlmanacApi(HttpClient(OkHttp), baseUrl), database.edition())
+    private val client = HttpClient(OkHttp)
 
-    val summaries by lazy { AndroidSummaries(context, database.summaries()) }
+    val repository = EditionRepository(AlmanacApi(client, baseUrl), database.edition(), ArticleReader(client))
+
+    val summaries by lazy { AndroidSummaries(context, database.summaries(), repository::body) }
 }

@@ -191,11 +191,11 @@ private fun ReadingDots() {
 }
 
 /**
- * The publisher's text and the summary in the same place. They crossfade, and what is below glides
- * along. Neither text is measured again on the way.
+ * The publisher's own words, with the whole article, and the summary in the same place. They crossfade, and
+ * what is below glides along. Neither text is measured again on the way.
  */
 @Composable
-fun SummaryText(original: String, summary: SummaryState) {
+fun SummaryText(summary: SummaryState, original: @Composable () -> Unit) {
     val shown = animateFloatAsState(if (summary.showing) 1f else 0f, almanacTween())
     val dim = animateFloatAsState(if (summary.reading) 0.45f else 1f, almanacTween())
     val text = summary.written
@@ -210,9 +210,13 @@ fun SummaryText(original: String, summary: SummaryState) {
         content = {
             Box(
                 Modifier
-                    .graphicsLayer { alpha = dim.value * (1f - ramp(shown.value, 0f, 0.6f)) }
+                    .graphicsLayer {
+                        alpha = dim.value * (1f - ramp(shown.value, 0f, 0.6f))
+                        // An article can be many screens long. Fading each line on its own needs no layer that big.
+                        compositingStrategy = CompositingStrategy.ModulateAlpha
+                    }
                     .then(if (summary.showing) hidden else Modifier),
-            ) { if (original.isNotBlank()) BasicText(original, Modifier.padding(top = 28.dp), style = type.opening) }
+            ) { original() }
             Box(
                 Modifier
                     .onSizeChanged { height = it.height }

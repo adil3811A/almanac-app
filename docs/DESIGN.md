@@ -59,12 +59,14 @@ Pictures: `screens/summaries/`. Designs: `prototype/summaries/` (`Main` is choos
 
 The screens know only the interface `model/Summaries.kt`. `AndroidSummaries` does the work. The store version gets `null` and hides all of it, until Adil turns it on in `AlmanacApplication.summaries`.
 
-- A model is optional. Without one, a story shows the publisher's text only, with no button.
+- A model is optional. Without one, a story shows the publisher's own words only, with no button.
+- **The whole article is in the app** (Adil, 30 December 2026; before, only the short text was). The phone gets it from the publisher when its card opens and keeps it with the edition. The AI reads that same copy, so nothing is fetched twice. Code: `data/ArticleReader.kt`.
+- Long articles are laid out two paragraphs a frame, after the story has arrived. Texts that fade use `CompositingStrategy.ModulateAlpha`, so a page of many screens needs no layer of its own.
 - **Settings > Summaries on your phone:** choose a model from the list, or import a file. One is marked as best for the phone. The drawing stays in the same place through choosing, downloading, checking and ready.
 - The list of models is one file, easy to change: see `MODELS.md`.
 - Several models can be on the phone. One is in use. Each one on the phone, downloaded or imported, has its own Remove on its card. Every Remove asks for a second tap. (Adil, 29 December 2026.)
 - What went wrong stands in the line under Import, in white.
-- **In a story:** a small button right of the source, under the title. Summarise (gold), Reading (three dots), then Original and Summary to switch between the two texts. The words fade in from left to right.
+- **In a story:** a small button right of the source, under the title. Summarise (gold), Reading (three dots), then Original (the short text and the whole article) and Summary to switch between the two. The words fade in from left to right.
 - Under a summary: "Written by AI on your phone. It can be wrong." and Report. Report stays hidden until there is an address for it.
 - If the site blocks apps, the button goes and one line says why.
 - The link at the end names the site: "Read on bbc.com".

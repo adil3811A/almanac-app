@@ -20,10 +20,13 @@ import kotlinx.coroutines.withContext
 class EditionRepository(
     private val api: AlmanacApi,
     private val dao: EditionDao,
+    private val articles: ArticleReader,
     private val sample: (suspend () -> String)? = null,
     private val worker: CoroutineDispatcher = Dispatchers.Default,
 ) {
     private val refreshing = Mutex()
+    private val locks = mutableMapOf<Long, Mutex>()
+    private val locking = Mutex()
 
     /** Null until an edition has been saved. */
     val edition: Flow<Edition?> = combine(dao.watchStories(), dao.watchReads()) { rows, reads ->
@@ -37,12 +40,27 @@ class EditionRepository(
             val reached = attempt {
                 val saved = dao.stories()
                 val fetched = api.today(if (saved.isEmpty()) null else dao.etag())
-                if (fetched != null) save(fetched.edition, fetched.etag)
+                if (fetched != null) save(fetched.edition, fetched.etag, saved)
             }
             if (!reached && sample != null && dao.stories().isEmpty()) {
-                attempt { save(AlmanacJson.decodeFromString(sample.invoke()), etag = null) }
+                attempt { save(AlmanacJson.decodeFromString(sample.invoke()), etag = null, saved = emptyList()) }
             }
             reached
+        }
+    }
+
+    /**
+     * The whole article. Empty if its site doesn't let apps read it, null if it can't be reached now.
+     * Fetched when it is first wanted and then kept with the edition. The screen and the AI may ask for
+     * the same one at the same time: the second waits for the first.
+     */
+    suspend fun body(id: Long, url: String): List<String>? = withContext(worker) {
+        locking.withLock { locks.getOrPut(id) { Mutex() } }.withLock {
+            dao.body(id)?.let { return@withContext AlmanacJson.decodeFromString<List<String>>(it) }
+            var read: List<String>? = null
+            attempt { read = articles.read(url) }
+            read?.takeIf { it.isNotEmpty() }?.let { dao.saveBody(id, AlmanacJson.encodeToString(it)) }
+            read
         }
     }
 
@@ -64,8 +82,16 @@ class EditionRepository(
 
     suspend fun markRead(id: Long) = dao.markRead(ReadRow(id))
 
-    private suspend fun save(edition: EditionDto, etag: String?) =
-        dao.replaceEdition(edition.stories.distinctBy { it.id }.map { it.toRow(edition.date) }, etag)
+    private suspend fun save(edition: EditionDto, etag: String?, saved: List<StoryRow>) {
+        val old = saved.associateBy { it.id }
+        val rows = edition.stories.distinctBy { it.id }.map { story ->
+            val row = story.toRow(edition.date)
+            // The article stays, unless this story has changed.
+            val before = old[row.id]
+            if (before?.title == row.title && before.text == row.text) row.copy(body = before.body) else row
+        }
+        dao.replaceEdition(rows, etag)
+    }
 
     private fun StoryRow.toStory(read: Boolean) = Story(
         id, rank, title, text, source, url, publishedAt, topic,

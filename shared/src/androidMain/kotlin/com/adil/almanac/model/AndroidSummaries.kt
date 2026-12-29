@@ -10,8 +10,6 @@ import android.os.SystemClock
 import android.provider.OpenableColumns
 import com.adil.almanac.data.SummaryDao
 import com.adil.almanac.data.SummaryRow
-import io.ktor.client.HttpClient
-import io.ktor.client.engine.okhttp.OkHttp
 import java.io.File
 import java.io.IOException
 import java.security.MessageDigest
@@ -51,12 +49,16 @@ fun canSummarise() = Build.SUPPORTED_64_BIT_ABIS.any { it == "arm64-v8a" || it =
  * Keeps the models in the app's own folder, one file each, named after its id. A model counts as being
  * on the phone only once it has been tried out: then its name is written down too. Use it from the main thread.
  */
-class AndroidSummaries(private val context: Context, private val saved: SummaryDao) : Summaries {
+class AndroidSummaries(
+    private val context: Context,
+    private val saved: SummaryDao,
+    /** The article's paragraphs. Empty if its site doesn't let apps read it, null if it can't be reached. */
+    private val read: suspend (id: Long, url: String) -> List<String>?,
+) : Summaries {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private val downloads = context.getSystemService(DownloadManager::class.java)
     private val notes = context.getSharedPreferences("models", Context.MODE_PRIVATE)
     private val runner = ModelRunner(context, scope)
-    private val reader by lazy { ArticleReader(HttpClient(OkHttp)) }
 
     override val state = MutableStateFlow(ModelState())
     override val arrived = MutableStateFlow(0L)
@@ -374,16 +376,18 @@ class AndroidSummaries(private val context: Context, private val saved: SummaryD
             var finished = false
             try {
                 before?.cancelAndJoin()
-                summary.value = when (val page = reader.read(article.url)) {
-                    Page.Closed -> Summary.Blocked
-                    Page.Offline -> Summary.Failed(Trouble.Offline)
-                    is Page.Read -> {
+                val paragraphs = read(article.id, article.url)
+                val page = withContext(Dispatchers.Default) { paragraphs?.let(::plainText) }
+                summary.value = when {
+                    paragraphs == null -> Summary.Failed(Trouble.Offline)
+                    page == null -> Summary.Blocked
+                    else -> {
                         val file = fileOf(model.id)
                         val cache = cache(model.id)
-                        val question = question(article, page.text)
+                        val question = question(article, page)
                         val text = withTimeout(180_000) {
                             write(
-                                article, page.text,
+                                article, page,
                                 ask = { attempt -> runner.ask(file, cache, SYSTEM, question, attempt) },
                                 show = { summary.value = Summary.Written(it) },
                             )

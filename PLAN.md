@@ -193,8 +193,9 @@ Written 29 December 2026. Merged into `main` on 30 December 2026, so Adil can te
 - The model runs in its own process (`ModelService`), which ends 45 seconds after the last summary.
 - Only whole sentences are shown, and only if all their numbers are in the article. If the first sentence is wrong it tries once more, then says so.
 - Closing a story doesn't stop its summary. Summarising another story does.
-- The article is read with a small reader of our own (`ArticleText.kt`), not Ksoup: it is what the models were tested with, and adds nothing to the app.
-- The app tells sites that it is Almanac. That opened 26 of 35 pages, against 23 when it looked like a browser.
+- The whole article is shown in the app too, since 30 December (Adil). One reader (`data/ArticleReader.kt`, with Ksoup) serves the screen and the AI. The model tests used an older reader that kept the same kind of paragraphs.
+- **Check before the store:** showing and keeping whole articles can bring copyright complaints from publishers.
+- The app tells sites that it is Almanac. That opened 26 of 35 pages, against 23 when it looked like a browser. The combined reader also opened 26 of 35 on 30 December.
 
 **Still to do**
 

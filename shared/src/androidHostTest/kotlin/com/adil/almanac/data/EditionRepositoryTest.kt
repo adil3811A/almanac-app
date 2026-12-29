@@ -13,6 +13,9 @@ import io.ktor.http.headersOf
 import java.io.File
 import java.io.IOException
 import java.lang.reflect.Proxy
+import io.ktor.client.engine.mock.MockRequestHandleScope
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -26,8 +29,16 @@ import kotlinx.coroutines.test.runTest
 private val sampleJson = File("../androidApp/src/sample/assets/sample-edition.json").readText()
 
 private fun edition(vararg titles: Pair<Long, String>) = titles.toList()
-    .mapIndexed { i, (id, title) -> """{"id":$id,"title":"$title","rank":${i + 1}}""" }
+    .mapIndexed { i, (id, title) -> """{"id":$id,"title":"$title","rank":${i + 1},"url":"https://news.test/$id"}""" }
     .joinToString(",", """{"date":"2026-12-26","stories":[""", "]}")
+
+private const val ONE = "The first paragraph of the article is long enough to be kept."
+private const val TWO = "The second paragraph of the article is long enough as well."
+
+private fun MockRequestHandleScope.page(vararg paragraphs: String) = respond(
+    paragraphs.joinToString("", "<html><body><article>", "</article></body></html>") { "<p>$it</p>" },
+    headers = headersOf(HttpHeaders.ContentType, "text/html; charset=utf-8"),
+)
 
 class EditionRepositoryTest {
     private val dao = FakeDao()
@@ -35,6 +46,7 @@ class EditionRepositoryTest {
     private fun repository(sample: String? = null, handler: MockRequestHandler) = EditionRepository(
         AlmanacApi(HttpClient(MockEngine(handler)), "http://test"),
         dao,
+        ArticleReader(HttpClient(MockEngine(handler))),
         sample?.let { { it } },
     )
 
@@ -133,6 +145,48 @@ class EditionRepositoryTest {
         assertEquals(listOf(false, true, false), repository.edition.first()!!.stories.map { it.read })
     }
 
+    private fun url(id: Long) = "https://news.test/$id"
+
+    @Test
+    fun anArticleIsFetchedOnceAndKept() = runTest {
+        var titles = arrayOf(1L to "A", 2L to "B")
+        var pages = 0
+        val repository = repository { request ->
+            if (request.url.host == "news.test") page(ONE, TWO).also { pages++ } else respond(edition(*titles))
+        }
+        repository.refresh()
+        assertEquals(0, pages, "Nothing is fetched before it is wanted")
+        // The screen and the AI ask at the same time.
+        val both = listOf(async { repository.body(1, url(1)) }, async { repository.body(1, url(1)) }).awaitAll()
+        assertEquals(listOf(listOf(ONE, TWO), listOf(ONE, TWO)), both)
+        repository.body(2, url(2))
+        assertEquals(2, pages)
+        titles = arrayOf(3L to "C", 1L to "A", 2L to "B rewritten")
+        repository.refresh()
+        assertEquals(listOf(ONE, TWO), repository.body(1, url(1)))
+        assertEquals(2, pages, "Story 1 was already saved")
+        repository.body(2, url(2))
+        assertEquals(3, pages, "Story 2 was rewritten, so it is fetched again")
+    }
+
+    @Test
+    fun anArticleThatCannotBeReadIsTriedAgainNextTime() = runTest {
+        var status = HttpStatusCode.Forbidden
+        val repository = repository { request ->
+            when {
+                request.url.host != "news.test" -> respond(edition(1L to "A"))
+                status == HttpStatusCode.OK -> page(ONE)
+                else -> respond("", status)
+            }
+        }
+        repository.refresh()
+        assertEquals(emptyList(), repository.body(1, url(1)), "The site says no")
+        status = HttpStatusCode.ServiceUnavailable
+        assertNull(repository.body(1, url(1)), "It may work later")
+        status = HttpStatusCode.OK
+        assertEquals(listOf(ONE), repository.body(1, url(1)))
+    }
+
     @Test
     fun readsTheTextOfBothBackends() = runTest {
         val json = """{"date":"2026-12-29","stories":[{"id":1,"title":"A","rank":1,"text":"New.","summary":"Old."},
@@ -165,6 +219,7 @@ class EditionRepositoryTest {
             listOf("CREATE TABLE IF NOT EXISTS `summaries` (`storyId` INTEGER NOT NULL, `model` TEXT NOT NULL, `text` TEXT NOT NULL, PRIMARY KEY(`storyId`))"),
             commandsOf(AddSummaries),
         )
+        assertEquals(listOf("ALTER TABLE stories ADD COLUMN body TEXT"), commandsOf(AddArticles))
     }
 
     private suspend fun commandsOf(update: Migration): List<String> {
@@ -196,6 +251,10 @@ private class FakeDao : EditionDao {
     override fun watchReads(): Flow<List<Long>> = reads
     override suspend fun stories() = rows.value
     override suspend fun etag() = tag
+    override suspend fun body(id: Long) = rows.value.find { it.id == id }?.body
+    override suspend fun saveBody(id: Long, body: String) {
+        rows.value = rows.value.map { if (it.id == id) it.copy(body = body) else it }
+    }
     override suspend fun markRead(row: ReadRow) { reads.value += row.storyId }
     override suspend fun clearStories() { rows.value = emptyList() }
     override suspend fun insertStories(rows: List<StoryRow>) { this.rows.value = rows.sortedBy { it.rank } }

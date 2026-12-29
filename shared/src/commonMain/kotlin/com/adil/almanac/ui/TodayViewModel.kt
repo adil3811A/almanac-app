@@ -1,6 +1,7 @@
 package com.adil.almanac.ui
 
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.adil.almanac.audio.Track
@@ -75,6 +76,21 @@ class TodayViewModel(private val repository: EditionRepository, settings: Flow<S
         }
             .flowOn(Dispatchers.Default)
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), TodayState.Loading)
+
+    /** Articles, fetched when their card opens. An empty one couldn't be read. */
+    private val bodies = mutableStateMapOf<Long, List<String>>()
+    private val fetching = mutableSetOf<Long>()
+
+    fun body(id: Long): List<String>? = bodies[id]
+
+    /** Called when a card opens, so the article is there by the time it is wanted. */
+    fun prepare(story: StoryItem) {
+        if (!bodies[story.id].isNullOrEmpty() || !fetching.add(story.id)) return
+        viewModelScope.launch {
+            bodies[story.id] = repository.body(story.id, story.url).orEmpty()
+            fetching -= story.id
+        }
+    }
 
     fun markRead(id: Long) {
         viewModelScope.launch { repository.markRead(id) }

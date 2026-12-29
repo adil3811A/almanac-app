@@ -21,6 +21,8 @@
     <string name="picture_credit">Picture: %1$s</string>
     <string name="expand_picture">Expand picture</string>
     <string name="close_picture">Close picture</string>
+    <string name="body_loading">Getting the article…</string>
+    <string name="body_missing">The article couldn’t be loaded here. You can still read it on its own site.</string>
     <string name="read_on">Read on %1$s</string>
     <string name="summarise">Summarise</string>
     <string name="summary_reading">Reading</string>
@@ -81,14 +83,14 @@
     <string name="how_choose">Chosen</string>
     <string name="how_choose_text">Fixed rules score every story. AI helps filter out opinions and tutorials.</string>
     <string name="how_words">In the publisher’s words</string>
-    <string name="how_words_text">Headlines and short texts come from the source. AI rewrites nothing.</string>
+    <string name="how_words_text">Your phone gets each article from its publisher as you read. AI rewrites nothing.</string>
     <string name="how_phone">On your phone</string>
-    <string name="how_phone_text">The list is saved, so you can read it offline. What you read and your interests stay here.</string>
+    <string name="how_phone_text">The list and the articles you open are saved, so you can read them offline. What you read and your interests stay here.</string>
     <string name="how_mistakes">AI only helps with sorting, but it can make mistakes, and so can a source. Every story links to its original, so you can check.</string>
     <string name="maker_text">Made by Adil Ansari, a Flutter and Android developer.</string>
     <string name="maker_link">Adil on GitHub</string>
     <string name="tech_title">Under the hood</string>
-    <string name="tech_text">A Python program collects the news and follows each site’s robots.txt rules. Google’s Gemini only helps to sort it. Firebase sends every reader the same list, and your phone shows as many stories as you choose.</string>
+    <string name="tech_text">A Python program collects the news and follows each site’s robots.txt rules. Google’s Gemini only helps to sort it. Firebase sends every reader the same list, and your phone shows as many stories as you choose. Publishers see your phone’s visit, as they would on their website.</string>
     <string name="how_code">The app’s code</string>
     <string name="summary_offline">No summary: the article couldn’t be reached. Please try again.</string>
     <string name="summary_unsure">No summary: the AI got a fact wrong, so it isn’t shown.</string>

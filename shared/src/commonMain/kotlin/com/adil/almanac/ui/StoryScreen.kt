@@ -1,10 +1,13 @@
 package com.adil.almanac.ui
 
 import almanac.shared.generated.resources.Res
+import almanac.shared.generated.resources.body_loading
+import almanac.shared.generated.resources.body_missing
 import almanac.shared.generated.resources.close_story
 import almanac.shared.generated.resources.listen
 import almanac.shared.generated.resources.pause
 import almanac.shared.generated.resources.read_on
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
@@ -39,6 +42,8 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.withFrameNanos
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
@@ -54,6 +59,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Outline
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.input.pointer.pointerInput
@@ -72,7 +78,10 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.adil.almanac.audio.Listening
 import com.adil.almanac.audio.NowPlaying
+import com.adil.almanac.data.HEADING
+import com.adil.almanac.data.without
 import com.adil.almanac.model.Summaries
+import com.adil.almanac.model.Summary
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.first
@@ -80,18 +89,21 @@ import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
 /**
+ * @param body the article: null while it is being fetched, empty if it can't be read.
  * @param onSwiped called once the reader knows that stories can be swiped. Null if they already do.
  */
 @Composable
 fun StoryOverlay(
     stage: StoryStage,
+    body: (Long) -> List<String>?,
+    onPrepare: (StoryItem) -> Unit,
     listening: Listening? = null,
     now: NowPlaying? = null,
     summaries: Summaries? = null,
     onSwiped: (() -> Unit)? = null,
 ) {
     val story = stage.story ?: return
-    key(stage.visit) { Story(stage, story, listening, now, summaries, onSwiped) }
+    key(stage.visit) { Story(stage, story, body, onPrepare, listening, now, summaries, onSwiped) }
 }
 
 /** Where the headline rests inside one full story, for the way back to its card. */
@@ -105,6 +117,8 @@ private class Headline {
 private fun Story(
     stage: StoryStage,
     story: StoryItem,
+    body: (Long) -> List<String>?,
+    onPrepare: (StoryItem) -> Unit,
     listening: Listening?,
     now: NowPlaying?,
     summaries: Summaries?,
@@ -204,7 +218,8 @@ private fun Story(
                 key = { pages[it].id },
             ) { page ->
                 val item = pages[page]
-                Page(stage, item, headlines.getValue(item.id), top, if (now != null) PlayerBarSpace else 0.dp, pictures, expand, summaries)
+                LaunchedEffect(item.id) { onPrepare(item) }
+                Page(stage, item, body(item.id), headlines.getValue(item.id), top, if (now != null) PlayerBarSpace else 0.dp, pictures, expand, summaries)
             }
 
             Box(
@@ -257,7 +272,7 @@ private fun Story(
 
 @Composable
 private fun Page(
-    stage: StoryStage, story: StoryItem, headline: Headline, top: Dp, below: Dp,
+    stage: StoryStage, story: StoryItem, body: List<String>?, headline: Headline, top: Dp, below: Dp,
     pictures: PictureStage, onPicture: (Picture, LayoutCoordinates) -> Unit,
     summaries: Summaries?,
 ) {
@@ -287,8 +302,15 @@ private fun Page(
                     story.meta, Modifier.padding(top = 16.dp), style = type.label, color = { AlmanacColors.Small },
                 ) else SummaryRow(story.meta, summary)
                 if (story.hasPicture) StoryPicture(stage, story, pictures, onPicture, Modifier.padding(top = 24.dp))
-                if (summary != null) SummaryText(story.text, summary)
-                else if (story.text.isNotBlank()) BasicText(story.text, Modifier.padding(top = 28.dp), style = type.opening)
+                val article = remember(body, story.text) { body?.without(story.text) }
+                val original = @Composable {
+                    Column {
+                        if (story.text.isNotBlank()) BasicText(story.text, Modifier.padding(top = 28.dp), style = type.opening)
+                        // The summary's own line already says so.
+                        if (summary?.now != Summary.Blocked || !article.isNullOrEmpty()) Body(stage, article)
+                    }
+                }
+                if (summary != null) SummaryText(summary, original) else original()
                 if (story.url.startsWith("http")) Original(story.url)
             }
         }
@@ -356,6 +378,56 @@ private fun CardFace(
             onTitleText = onTitleText,
         ) { StoryMeta(story, fade) }
         StorySummary(story, fade)
+    }
+}
+
+private const val FIRST_PARAGRAPHS = 5
+private const val PARAGRAPHS_A_FRAME = 2
+
+@Composable
+private fun Body(stage: StoryStage, body: List<String>?) {
+    // Text that arrives during the movement waits for its end, then fades in.
+    var shown by remember { mutableStateOf(body) }
+    val fade = remember { Animatable(if (body != null) 1f else 0f) }
+    LaunchedEffect(body) {
+        if (body == null || body == shown) return@LaunchedEffect
+        snapshotFlow { stage.progress.value }.first { it == 1f }
+        shown = body
+        fade.animateTo(1f, almanacTween())
+    }
+    val text = shown
+    // A whole article is far too much to lay out in one frame. The first screenful comes with the movement,
+    // and the rest is added below it, a little in each frame, once everything stands still.
+    var laidOut by remember(text) { mutableIntStateOf(FIRST_PARAGRAPHS) }
+    LaunchedEffect(text) {
+        val all = text?.size ?: return@LaunchedEffect
+        while (laidOut < all) {
+            snapshotFlow { stage.progress.value }.first { it == 1f }
+            withFrameNanos {}
+            laidOut += PARAGRAPHS_A_FRAME
+        }
+    }
+    if (text.isNullOrEmpty()) {
+        BasicText(
+            stringResource(if (text == null) Res.string.body_loading else Res.string.body_missing),
+            Modifier.padding(top = 20.dp),
+            style = type.summary,
+            color = { AlmanacColors.Small },
+        )
+        return
+    }
+    // No line of text lies over another, so each may fade on its own. A page this long needs no layer then.
+    Column(Modifier.graphicsLayer { alpha = fade.value; compositingStrategy = CompositingStrategy.ModulateAlpha }) {
+        text.take(laidOut).forEach {
+            if (it.startsWith(HEADING)) {
+                BasicText(
+                    it.removePrefix(HEADING), Modifier.padding(top = 32.dp).semantics { heading() },
+                    style = type.headline, color = { AlmanacColors.Text },
+                )
+            } else {
+                BasicText(it, Modifier.padding(top = 20.dp), style = type.body, color = { AlmanacColors.Body })
+            }
+        }
     }
 }
 
