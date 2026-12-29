@@ -1,6 +1,7 @@
 package com.adil.almanac.ui
 
 import almanac.shared.generated.resources.Res
+import almanac.shared.generated.resources.body_loading
 import almanac.shared.generated.resources.body_missing
 import almanac.shared.generated.resources.close_story
 import almanac.shared.generated.resources.listen
@@ -40,10 +41,12 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -76,6 +79,8 @@ import com.adil.almanac.audio.Listening
 import com.adil.almanac.audio.NowPlaying
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.drop
+import com.adil.almanac.data.HEADING
+import com.adil.almanac.data.without
 import kotlinx.coroutines.flow.first
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
@@ -291,7 +296,7 @@ private fun Page(
                 )
                 if (story.hasPicture) StoryPicture(stage, story, pictures, onPicture, Modifier.padding(top = 24.dp))
                 BasicText(story.summary, Modifier.padding(top = 28.dp), style = type.opening)
-                Body(stage, body)
+                Body(stage, remember(body, story.summary) { body?.without(story.summary) })
                 if (story.url.startsWith("http")) Original(story.url)
             }
         }
@@ -362,6 +367,9 @@ private fun CardFace(
     }
 }
 
+private const val FIRST_PARAGRAPHS = 5
+private const val PARAGRAPHS_A_FRAME = 2
+
 @Composable
 private fun Body(stage: StoryStage, body: List<String>?) {
     // Text that arrives during the movement waits for its end, then fades in.
@@ -373,18 +381,44 @@ private fun Body(stage: StoryStage, body: List<String>?) {
         shown = body
         fade.animateTo(1f, almanacTween())
     }
+    val text = shown
+    // A whole article is far too much to lay out in one frame. The first screenful comes with the movement,
+    // and the rest is added below it, a little in each frame, once everything stands still.
+    var laidOut by remember(text) { mutableIntStateOf(FIRST_PARAGRAPHS) }
+    LaunchedEffect(text) {
+        val all = text?.size ?: return@LaunchedEffect
+        while (laidOut < all) {
+            snapshotFlow { stage.progress.value }.first { it == 1f }
+            withFrameNanos {}
+            laidOut += PARAGRAPHS_A_FRAME
+        }
+    }
+    if (text == null) {
+        BasicText(
+            stringResource(Res.string.body_loading),
+            Modifier.padding(top = 20.dp),
+            style = type.summary,
+            color = { AlmanacColors.Small },
+        )
+        return
+    }
     Column(Modifier.graphicsLayer { alpha = fade.value }) {
-        val text = shown
         when {
-            text == null -> Unit
             text.isEmpty() -> BasicText(
                 stringResource(Res.string.body_missing),
                 Modifier.padding(top = 20.dp),
                 style = type.summary,
                 color = { AlmanacColors.Small },
             )
-            else -> text.forEach {
-                BasicText(it, Modifier.padding(top = 20.dp), style = type.body, color = { AlmanacColors.Body })
+            else -> text.take(laidOut).forEach {
+                if (it.startsWith(HEADING)) {
+                    BasicText(
+                        it.removePrefix(HEADING), Modifier.padding(top = 32.dp).semantics { heading() },
+                        style = type.headline, color = { AlmanacColors.Text },
+                    )
+                } else {
+                    BasicText(it, Modifier.padding(top = 20.dp), style = type.body, color = { AlmanacColors.Body })
+                }
             }
         }
     }

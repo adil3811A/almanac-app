@@ -8,5 +8,6 @@ import kotlinx.coroutines.Dispatchers
 
 fun createRepository(context: Context, baseUrl: String): EditionRepository {
     val database = Room.databaseBuilder<AlmanacDatabase>(context, DATABASE_NAME).open(Dispatchers.IO)
-    return EditionRepository(AlmanacApi(HttpClient(OkHttp), baseUrl), database.edition())
+    val client = HttpClient(OkHttp)
+    return EditionRepository(AlmanacApi(client, baseUrl), database.edition(), ArticleReader(client))
 }

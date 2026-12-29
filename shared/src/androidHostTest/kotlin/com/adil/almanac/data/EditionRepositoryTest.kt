@@ -4,6 +4,7 @@ import androidx.sqlite.SQLiteConnection
 import androidx.sqlite.SQLiteStatement
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
+import io.ktor.client.engine.mock.MockRequestHandleScope
 import io.ktor.client.engine.mock.MockRequestHandler
 import io.ktor.client.engine.mock.respond
 import io.ktor.http.HttpHeaders
@@ -25,8 +26,16 @@ import kotlinx.coroutines.test.runTest
 private val sampleJson = File("../androidApp/src/sample/assets/sample-edition.json").readText()
 
 private fun edition(vararg titles: Pair<Long, String>) = titles.toList()
-    .mapIndexed { i, (id, title) -> """{"id":$id,"title":"$title","rank":${i + 1}}""" }
+    .mapIndexed { i, (id, title) -> """{"id":$id,"title":"$title","rank":${i + 1},"url":"https://news.test/$id"}""" }
     .joinToString(",", """{"date":"2026-12-26","stories":[""", "]}")
+
+private const val ONE = "The first paragraph of the article is long enough to be kept."
+private const val TWO = "The second paragraph of the article is long enough as well."
+
+private fun MockRequestHandleScope.page(vararg paragraphs: String) = respond(
+    paragraphs.joinToString("", "<html><body><article>", "</article></body></html>") { "<p>$it</p>" },
+    headers = headersOf(HttpHeaders.ContentType, "text/html; charset=utf-8"),
+)
 
 class EditionRepositoryTest {
     private val dao = FakeDao()
@@ -34,6 +43,7 @@ class EditionRepositoryTest {
     private fun repository(sample: String? = null, handler: MockRequestHandler) = EditionRepository(
         AlmanacApi(HttpClient(MockEngine(handler)), "http://test"),
         dao,
+        ArticleReader(HttpClient(MockEngine(handler))),
         sample?.let { { it } },
     )
 
@@ -57,14 +67,15 @@ class EditionRepositoryTest {
         val repository = repository { request ->
             when (request.url.encodedPath) {
                 "/v1/edition/today" -> respond(edition(1L to "A"))
-                "/v1/stories/7" -> respond("""{"id":7,"title":"Old","body":["One."],"audio_url":"/audio/7.mp3"}""")
+                "/v1/stories/7" -> respond("""{"id":7,"title":"Old","url":"https://news.test/7","audio_url":"/audio/7.mp3"}""")
+                "/7" -> page(ONE)
                 else -> respond("", HttpStatusCode.NotFound)
             }
         }
         val (story, body) = repository.story(7)!!
         assertEquals("Old", story.title)
         assertEquals("http://test/audio/7.mp3", story.audioUrl)
-        assertEquals(listOf("One."), body)
+        assertEquals(listOf(ONE), body)
         assertNull(repository.story(8))
         // It doesn't slip into today's list.
         assertEquals(listOf(1L), repository.edition.first()!!.stories.map { it.id })
@@ -126,23 +137,50 @@ class EditionRepositoryTest {
         var titles = arrayOf(1L to "A", 2L to "B")
         var bodyRequests = 0
         val repository = repository { request ->
-            if ("stories" in request.url.encodedPath) {
+            if (request.url.host == "news.test") {
                 bodyRequests++
-                respond("""{"id":1,"title":"A","body":["One","Two"]}""")
+                page(ONE, TWO)
             } else respond(edition(*titles))
         }
         repository.refresh()
-        repository.fetchBodies()
+        assertEquals(0, bodyRequests, "Nothing is fetched before it is opened")
+        repository.body(1)
+        repository.body(2)
         repository.markRead(1)
         titles = arrayOf(3L to "C", 1L to "A", 2L to "B rewritten")
         repository.refresh()
 
         assertEquals(listOf(false, true, false), repository.edition.first()!!.stories.map { it.read })
         assertEquals(2, bodyRequests)
-        assertEquals(listOf("One", "Two"), repository.body(1))
+        assertEquals(listOf(ONE, TWO), repository.body(1))
         assertEquals(2, bodyRequests, "Story 1 was already saved")
         repository.body(2)
         assertEquals(3, bodyRequests, "Story 2 was rewritten, so it is fetched again")
+    }
+
+    @Test
+    fun anArticleThatCannotBeReadIsTriedAgainNextTime() = runTest {
+        var blocked = true
+        val repository = repository { request ->
+            when {
+                request.url.host != "news.test" -> respond(edition(1L to "A"))
+                blocked -> respond("", HttpStatusCode.Forbidden)
+                else -> page(ONE)
+            }
+        }
+        repository.refresh()
+        assertNull(repository.body(1))
+        blocked = false
+        assertEquals(listOf(ONE), repository.body(1))
+    }
+
+    @Test
+    fun readsTheTextUnderItsNewAndOldName() = runTest {
+        val json = """{"date":"2026-12-26","stories":[{"id":1,"title":"A","rank":1,"text":"New"},
+            {"id":2,"title":"B","rank":2,"summary":"Old"}]}"""
+        val repository = repository { respond(json) }
+        repository.refresh()
+        assertEquals(listOf("New", "Old"), repository.edition.first()!!.stories.map { it.summary })
     }
 
     @Test
@@ -159,15 +197,15 @@ class EditionRepositoryTest {
         var picture = "null"
         var bodies = 0
         val repository = repository { request ->
-            if ("stories" in request.url.encodedPath) respond("""{"id":1,"title":"A","body":["One"]}""").also { bodies++ }
-            else respond("""{"date":"2026-12-26","stories":[{"id":1,"title":"A","rank":1,"image_url":$picture}]}""")
+            if (request.url.host == "news.test") page(ONE).also { bodies++ }
+            else respond("""{"date":"2026-12-26","stories":[{"id":1,"title":"A","rank":1,"url":"https://news.test/1","image_url":$picture}]}""")
         }
         repository.refresh()
-        repository.fetchBodies()
+        repository.body(1)
         picture = "\"https://a.com/p.jpg\""
         repository.refresh()
         assertEquals("https://a.com/p.jpg", repository.edition.first()!!.stories.single().imageUrl)
-        assertEquals(listOf("One"), repository.body(1))
+        assertEquals(listOf(ONE), repository.body(1))
         assertEquals(1, bodies)
     }
 
@@ -203,6 +241,7 @@ private class FakeDao : EditionDao {
     override suspend fun stories() = rows.value
     override suspend fun etag() = tag
     override suspend fun body(id: Long) = rows.value.find { it.id == id }?.body
+    override suspend fun url(id: Long) = rows.value.find { it.id == id }?.url
     override suspend fun saveBody(id: Long, body: String) {
         rows.value = rows.value.map { if (it.id == id) it.copy(body = body) else it }
     }

@@ -20,6 +20,7 @@ import kotlinx.coroutines.withContext
 class EditionRepository(
     private val api: AlmanacApi,
     private val dao: EditionDao,
+    private val articles: ArticleReader,
     private val sample: (suspend () -> String)? = null,
     private val worker: CoroutineDispatcher = Dispatchers.Default,
 ) {
@@ -46,17 +47,22 @@ class EditionRepository(
         }
     }
 
-    /** Fetches full stories ahead of time, so they open at once and can be read offline. */
-    suspend fun fetchBodies() = withContext(worker) {
-        for (row in dao.stories()) {
-            if (row.body == null && !attempt { fetchBody(row.id) }) break
-        }
+    /**
+     * The whole article, or null if it can't be read. Fetched only when the reader opens a story, never
+     * ahead of time, and then kept on the phone with the edition.
+     */
+    suspend fun body(id: Long): List<String>? = withContext(worker) {
+        val saved = dao.body(id)?.let { AlmanacJson.decodeFromString<List<String>>(it) }
+        if (!saved.isNullOrEmpty()) return@withContext saved
+        val read = dao.url(id)?.let { article(it) }
+        if (!read.isNullOrEmpty()) dao.saveBody(id, AlmanacJson.encodeToString(read))
+        read
     }
 
-    /** The full story, or null if it was never fetched and can't be now. */
-    suspend fun body(id: Long): List<String>? = withContext(worker) {
-        if (dao.body(id) == null) attempt { fetchBody(id) }
-        dao.body(id)?.let { AlmanacJson.decodeFromString<List<String>>(it) }
+    private suspend fun article(url: String): List<String>? {
+        var read: List<String>? = null
+        attempt { read = articles.read(url) }
+        return read
     }
 
     /**
@@ -73,15 +79,12 @@ class EditionRepository(
         var found: Pair<Story, List<String>>? = null
         attempt {
             val dto = api.story(id)
-            found = dto.toRow(date = "").toStory(read = false) to dto.body
+            found = dto.toRow(date = "").toStory(read = false) to emptyList()
         }
-        found
+        found?.let { (outside, _) -> outside to article(outside.url).orEmpty() }
     }
 
     suspend fun markRead(id: Long) = dao.markRead(ReadRow(id))
-
-    private suspend fun fetchBody(id: Long) =
-        dao.saveBody(id, AlmanacJson.encodeToString(api.story(id).body))
 
     private suspend fun save(edition: EditionDto, etag: String?, saved: List<StoryRow>) {
         val old = saved.associateBy { it.id }
@@ -111,4 +114,4 @@ class EditionRepository(
 }
 
 private fun StoryDto.toRow(date: String) =
-    StoryRow(id, date, rank, title, summary, source, url, publishedAt, topic, audioUrl, tags = AlmanacJson.encodeToString(tags), imageUrl = imageUrl)
+    StoryRow(id, date, rank, title, text.ifEmpty { summary }, source, url, publishedAt, topic, audioUrl, tags = AlmanacJson.encodeToString(tags), imageUrl = imageUrl)

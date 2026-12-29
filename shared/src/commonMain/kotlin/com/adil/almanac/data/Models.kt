@@ -13,6 +13,9 @@ data class StoryDto(
     val id: Long,
     val title: String,
     val rank: Int = 0,
+    /** The publisher's own short text. */
+    val text: String = "",
+    /** The name it had before. */
     val summary: String = "",
     val source: String = "",
     val url: String = "",
@@ -21,7 +24,6 @@ data class StoryDto(
     @SerialName("audio_url") val audioUrl: String? = null,
     /** An https address on the publisher's site. Many stories have none. */
     @SerialName("image_url") val imageUrl: String? = null,
-    val body: List<String> = emptyList(),
     /** Companies and topics, spelled as in [InterestGroups]. */
     val tags: List<String> = emptyList(),
 )

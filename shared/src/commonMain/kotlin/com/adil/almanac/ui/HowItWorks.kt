@@ -90,7 +90,8 @@ private val Levels = listOf(
     Level(Res.string.how_collect, Res.string.how_collect_text, AlmanacColors.EmptyBar, 44, 10f, 56f),
     Level(Res.string.how_choose, Res.string.how_choose_text, AlmanacColors.Soft, 16, 22f, 60f),
     Level(Res.string.how_writes, Res.string.how_writes_text, AlmanacColors.Text, 5, 46f, 64f),
-    Level(Res.string.how_checks, Res.string.how_checks_text, AlmanacColors.Gold, 4, 56f, 68f),
+    // As many as before it: nothing is left out on the way to the phone.
+    Level(Res.string.how_checks, Res.string.how_checks_text, AlmanacColors.Gold, 5, 56f, 68f),
 )
 
 /** Where the news comes from and what AI does. Say only what the backend really does. */

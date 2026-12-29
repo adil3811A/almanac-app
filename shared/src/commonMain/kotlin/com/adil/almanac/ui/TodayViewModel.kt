@@ -25,7 +25,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 
 /** After this, the reader is already doing something else. */
-private const val FINDING_MS = 5_000L
+private const val FINDING_MS = 12_000L
 
 @Immutable
 data class StoryItem(
@@ -76,7 +76,7 @@ class TodayViewModel(private val repository: EditionRepository, settings: Flow<S
             .flowOn(Dispatchers.Default)
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), TodayState.Loading)
 
-    /** Full stories, ready before they are opened. An empty one couldn't be fetched. */
+    /** Articles, fetched when their card opens. An empty one couldn't be read. */
     private val bodies = mutableStateMapOf<Long, List<String>>()
     private val fetching = mutableSetOf<Long>()
 
@@ -110,7 +110,6 @@ class TodayViewModel(private val repository: EditionRepository, settings: Flow<S
         refreshing = viewModelScope.launch {
             val reached = repository.refresh()
             unreachable.value = !reached
-            if (reached) repository.fetchBodies()
         }
     }
 }

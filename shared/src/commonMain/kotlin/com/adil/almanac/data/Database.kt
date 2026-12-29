@@ -31,7 +31,7 @@ data class StoryRow(
     val publishedAt: String,
     val topic: String,
     val audioUrl: String?,
-    /** Paragraphs as a JSON list. Null until the full story has been fetched. */
+    /** The article's paragraphs as a JSON list. Null until it has been opened. */
     val body: String? = null,
     /** A JSON list. */
     @ColumnInfo(defaultValue = "[]") val tags: String = "[]",
@@ -62,6 +62,9 @@ interface EditionDao {
 
     @Query("SELECT body FROM stories WHERE id = :id")
     suspend fun body(id: Long): String?
+
+    @Query("SELECT url FROM stories WHERE id = :id")
+    suspend fun url(id: Long): String?
 
     @Query("UPDATE stories SET body = :body WHERE id = :id")
     suspend fun saveBody(id: Long, body: String)

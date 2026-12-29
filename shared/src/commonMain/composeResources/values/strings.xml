@@ -22,7 +22,8 @@
     <string name="expand_picture">Expand picture</string>
     <string name="close_picture">Close picture</string>
     <string name="read_original">Read the original</string>
-    <string name="body_missing">The full story couldn’t be loaded. You can still read the original.</string>
+    <string name="body_loading">Getting the article…</string>
+    <string name="body_missing">The article couldn’t be loaded. You can still read the original.</string>
     <string name="back">Back</string>
     <string name="settings">Settings</string>
     <string name="alerts">Breaking news alerts</string>
@@ -74,14 +75,14 @@
     <string name="how_collect_text">Company blogs, Hacker News and Hugging Face.</string>
     <string name="how_choose">Chosen</string>
     <string name="how_choose_text">Fixed rules and AI keep the biggest stories.</string>
-    <string name="how_writes">Written by AI</string>
-    <string name="how_writes_text">Google’s Gemini writes, using only the original.</string>
-    <string name="how_checks">Checked by AI</string>
-    <string name="how_checks_text">Whatever doesn’t match its source is written again or left out.</string>
-    <string name="how_mistakes">The voice is AI too, and AI can still make mistakes. Every story links to its original, so you can check.</string>
+    <string name="how_writes">In their own words</string>
+    <string name="how_writes_text">You read the publisher’s own text. We don’t rewrite it, and neither does our AI.</string>
+    <string name="how_checks">Straight to you</string>
+    <string name="how_checks_text">Your phone gets each article from its publisher as you read.</string>
+    <string name="how_mistakes">AI helps sort the news and reads it aloud, so it can make mistakes. Every story links to its original.</string>
     <string name="maker_text">Made by Adil Ansari, a Flutter and Android developer.</string>
     <string name="maker_link">Adil on GitHub</string>
     <string name="tech_title">Under the hood</string>
-    <string name="tech_text">A Python program does the work and follows each site’s robots.txt rules. Fixed rules look for wrong numbers, wrong names and copied sentences. Kokoro reads aloud, and Firebase sends every reader the same edition.</string>
+    <string name="tech_text">A Python program does the work and follows each site’s robots.txt rules. Gemini leaves out opinions and tutorials. Kokoro reads aloud, and Firebase sends every reader the same list. Publishers see your phone’s visit, as they would on their website.</string>
     <string name="how_code">The app’s code</string>
 </resources>

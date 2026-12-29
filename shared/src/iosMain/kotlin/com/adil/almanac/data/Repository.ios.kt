@@ -14,5 +14,6 @@ val documents: String
 
 fun createRepository(baseUrl: String): EditionRepository {
     val database = Room.databaseBuilder<AlmanacDatabase>("$documents/$DATABASE_NAME").open(Dispatchers.IO)
-    return EditionRepository(AlmanacApi(HttpClient(Darwin), baseUrl), database.edition())
+    val client = HttpClient(Darwin)
+    return EditionRepository(AlmanacApi(client, baseUrl), database.edition(), ArticleReader(client))
 }
