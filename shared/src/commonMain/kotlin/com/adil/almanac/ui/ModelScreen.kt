@@ -5,25 +5,29 @@ import almanac.shared.generated.resources.back
 import almanac.shared.generated.resources.cancel
 import almanac.shared.generated.resources.model_amount
 import almanac.shared.generated.resources.model_best
-import almanac.shared.generated.resources.model_better
-import almanac.shared.generated.resources.model_better_note
 import almanac.shared.generated.resources.model_change
 import almanac.shared.generated.resources.model_checking
 import almanac.shared.generated.resources.model_checking_note
+import almanac.shared.generated.resources.model_delete
+import almanac.shared.generated.resources.model_delete_sure
 import almanac.shared.generated.resources.model_download
 import almanac.shared.generated.resources.model_here
 import almanac.shared.generated.resources.model_import
 import almanac.shared.generated.resources.model_imported
 import almanac.shared.generated.resources.model_intro
 import almanac.shared.generated.resources.model_keep
+import almanac.shared.generated.resources.model_no_space
+import almanac.shared.generated.resources.model_no_work
 import almanac.shared.generated.resources.model_percent
 import almanac.shared.generated.resources.model_ready
 import almanac.shared.generated.resources.model_ready_intro
 import almanac.shared.generated.resources.model_ready_note
 import almanac.shared.generated.resources.model_remove
-import almanac.shared.generated.resources.model_small
-import almanac.shared.generated.resources.model_small_note
+import almanac.shared.generated.resources.model_stopped
+import almanac.shared.generated.resources.model_use
+import almanac.shared.generated.resources.model_waiting
 import almanac.shared.generated.resources.model_wifi
+import almanac.shared.generated.resources.model_wrong_file
 import almanac.shared.generated.resources.summaries_title
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateColorAsState
@@ -53,8 +57,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -68,22 +74,26 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.adil.almanac.model.Model
-import com.adil.almanac.model.ModelKind
 import com.adil.almanac.model.ModelState
+import com.adil.almanac.model.Problem
 import com.adil.almanac.model.Summaries
+import kotlinx.coroutines.delay
 import org.jetbrains.compose.resources.stringResource
 
 private enum class ModelStep { Choose, Download, Check, Ready }
@@ -91,21 +101,27 @@ private enum class ModelStep { Choose, Download, Check, Ready }
 /** Choosing, downloading and removing the model that writes summaries. The drawing never changes its place. */
 @Composable
 fun ModelScreen(summaries: Summaries, state: ModelState, onBack: () -> Unit) {
-    val models = summaries.models
+    val models = state.models
     // The reader looks at the choices again, although a model is installed.
     var choosing by rememberSaveable { mutableStateOf(false) }
     var picked by rememberSaveable {
-        mutableStateOf((state.installed ?: models.find { it.best } ?: models.firstOrNull())?.id)
+        mutableStateOf<String?>(null)
     }
-    val pick = models.find { it.id == picked } ?: models.firstOrNull()
+    val pick = models.find { it.id == picked } ?: state.inUse ?: models.find { it.best } ?: models.firstOrNull()
+    LaunchedEffect(state.coming) {
+        if (state.coming != null) {
+            choosing = false
+            picked = null
+        }
+    }
     val step = when {
         state.coming != null -> if (state.checking) ModelStep.Check else ModelStep.Download
-        state.installed != null && !choosing -> ModelStep.Ready
+        state.inUse != null && !choosing -> ModelStep.Ready
         else -> ModelStep.Choose
     }
     // The last one stays readable while its words fade out.
-    var shown by remember { mutableStateOf(state.coming ?: state.installed) }
-    (state.coming ?: state.installed)?.let { if (it != shown) shown = it }
+    var shown by remember { mutableStateOf(state.coming ?: state.inUse) }
+    (state.coming ?: state.inUse)?.let { if (it != shown) shown = it }
     val arrived = summaries.arrived.collectAsStateWithLifecycle()
     val latest by rememberUpdatedState(step)
     val total by rememberUpdatedState(state.coming?.bytes ?: 0L)
@@ -150,7 +166,12 @@ fun ModelScreen(summaries: Summaries, state: ModelState, onBack: () -> Unit) {
                     when (at) {
                         ModelStep.Choose -> Column(Modifier.selectableGroup(), Arrangement.spacedBy(10.dp)) {
                             models.forEach { model ->
-                                ModelCard(model, model.id == pick?.id, state.installed) { picked = model.id }
+                                key(model.id) {
+                                    ModelCard(
+                                        model, model.id == pick?.id, noneHere = state.inUse == null,
+                                        onPick = { picked = model.id }, onRemove = { summaries.remove(model) },
+                                    )
+                                }
                             }
                         }
                         ModelStep.Download -> {
@@ -161,7 +182,8 @@ fun ModelScreen(summaries: Summaries, state: ModelState, onBack: () -> Unit) {
                             val amount by remember { derivedStateOf { sizeOf(arrived.value, like = total) } }
                             Status(
                                 stringResource(Res.string.model_percent, percent),
-                                stringResource(Res.string.model_amount, amount, sizeOf(shown?.bytes ?: 0)),
+                                if (state.waiting) stringResource(Res.string.model_waiting)
+                                else stringResource(Res.string.model_amount, amount, sizeOf(shown?.bytes ?: 0)),
                             )
                         }
                         ModelStep.Check -> Status(
@@ -170,7 +192,7 @@ fun ModelScreen(summaries: Summaries, state: ModelState, onBack: () -> Unit) {
                         ModelStep.Ready -> shown?.let {
                             Status(
                                 stringResource(Res.string.model_ready),
-                                stringResource(Res.string.model_ready_note, nameOf(it.kind), sizeOf(it.bytes)),
+                                stringResource(Res.string.model_ready_note, it.name, sizeOf(it.bytes)),
                             )
                         }
                     }
@@ -185,35 +207,45 @@ fun ModelScreen(summaries: Summaries, state: ModelState, onBack: () -> Unit) {
                     when (at) {
                         ModelStep.Choose -> {
                             if (pick != null) {
-                                val kept = pick.id == state.installed?.id
+                                val kept = pick.id == state.inUse?.id
                                 GoldButton(
-                                    if (kept) stringResource(Res.string.model_keep, nameOf(pick.kind))
-                                    else stringResource(Res.string.model_download, nameOf(pick.kind), sizeOf(pick.bytes)),
+                                    when {
+                                        kept -> stringResource(Res.string.model_keep, pick.name)
+                                        pick.here -> stringResource(Res.string.model_use, pick.name)
+                                        else -> stringResource(Res.string.model_download, pick.name, sizeOf(pick.bytes))
+                                    },
                                     onClick = {
-                                        choosing = false
-                                        if (!kept) summaries.download(pick)
+                                        if (pick.here) choosing = false
+                                        if (!pick.here) summaries.download(pick) else if (!kept) summaries.use(pick)
                                     },
                                 )
                             }
-                            TextButton(stringResource(Res.string.model_import), gold = true) {
-                                choosing = false
-                                summaries.import()
-                            }
+                            TextButton(stringResource(Res.string.model_import), gold = true, summaries::import)
+                            val problem = state.problem
                             BasicText(
-                                stringResource(Res.string.model_wifi),
+                                stringResource(
+                                    when (problem) {
+                                        null -> Res.string.model_wifi
+                                        Problem.NoSpace -> Res.string.model_no_space
+                                        Problem.Stopped -> Res.string.model_stopped
+                                        Problem.WrongFile -> Res.string.model_wrong_file
+                                        Problem.DoesNotWork -> Res.string.model_no_work
+                                    },
+                                ),
+                                Modifier.semantics { if (problem != null) liveRegion = LiveRegionMode.Polite },
                                 style = type.label.copy(textAlign = TextAlign.Center),
-                                color = { AlmanacColors.Small },
+                                color = { if (problem == null) AlmanacColors.Small else AlmanacColors.Text },
                             )
                         }
                         ModelStep.Download, ModelStep.Check -> CardButton(stringResource(Res.string.cancel), summaries::cancel)
                         ModelStep.Ready -> {
                             CardButton(stringResource(Res.string.model_change)) {
-                                picked = state.installed?.id
+                                picked = state.inUse?.id
                                 choosing = true
                             }
                             TextButton(stringResource(Res.string.model_remove, sizeOf(shown?.bytes ?: 0)), gold = false) {
                                 choosing = false
-                                summaries.remove()
+                                state.inUse?.let(summaries::remove)
                             }
                         }
                     }
@@ -234,7 +266,7 @@ private fun <T> Fading(target: T, modifier: Modifier, place: Alignment, content:
     ) { content(it) }
 
 @Composable
-private fun ModelCard(model: Model, on: Boolean, installed: Model?, onPick: () -> Unit) {
+private fun ModelCard(model: Model, on: Boolean, noneHere: Boolean, onPick: () -> Unit, onRemove: () -> Unit) {
     val at = animateFloatAsState(if (on) 1f else 0f, almanacTween(320))
     val back = animateColorAsState(if (on) AlmanacColors.SelectedTopic else AlmanacColors.Card, almanacTween(320))
     val mark = animateColorAsState(if (on) AlmanacColors.Gold else AlmanacColors.Rank, almanacTween(320))
@@ -264,15 +296,16 @@ private fun ModelCard(model: Model, on: Boolean, installed: Model?, onPick: () -
         )
         Column(Modifier.weight(1f)) {
             Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
-                BasicText(nameOf(model.kind), Modifier.weight(1f), style = type.setting.copy(fontWeight = FontWeight.Medium))
+                BasicText(
+                    model.name, Modifier.weight(1f), style = type.setting.copy(fontWeight = FontWeight.Medium),
+                    maxLines = 2, overflow = TextOverflow.Ellipsis,
+                )
                 BasicText(sizeOf(model.bytes), style = type.label, color = { AlmanacColors.Soft })
             }
-            val note = stringResource(
-                if (model.kind == ModelKind.Better) Res.string.model_better_note else Res.string.model_small_note,
-            )
+            val note = model.note.ifEmpty { stringResource(Res.string.model_imported) }
             val tag = when {
-                model.id == installed?.id -> stringResource(Res.string.model_here)
-                installed == null && model.best -> stringResource(Res.string.model_best)
+                model.here -> stringResource(Res.string.model_here)
+                noneHere && model.best -> stringResource(Res.string.model_best)
                 else -> ""
             }
             BasicText(
@@ -283,6 +316,7 @@ private fun ModelCard(model: Model, on: Boolean, installed: Model?, onPick: () -
                 Modifier.padding(top = 2.dp),
                 style = type.label.copy(color = AlmanacColors.Soft),
             )
+            if (model.here) Remove(onRemove)
         }
     }
 }
@@ -333,14 +367,28 @@ private fun TextButton(label: String, gold: Boolean, onClick: () -> Unit) = Box(
     )
 }
 
+/** Asks once more before gigabytes are gone. */
 @Composable
-private fun nameOf(kind: ModelKind) = stringResource(
-    when (kind) {
-        ModelKind.Small -> Res.string.model_small
-        ModelKind.Better -> Res.string.model_better
-        ModelKind.Imported -> Res.string.model_imported
-    },
-)
+private fun Remove(onRemove: () -> Unit) {
+    var sure by remember { mutableStateOf(false) }
+    LaunchedEffect(sure) {
+        if (!sure) return@LaunchedEffect
+        delay(4000)
+        sure = false
+    }
+    Box(
+        Modifier
+            .heightIn(min = 48.dp)
+            .clip(CircleShape)
+            .clickable(role = Role.Button) { if (sure) onRemove() else sure = true },
+        Alignment.CenterStart,
+    ) {
+        BasicText(
+            stringResource(if (sure) Res.string.model_delete_sure else Res.string.model_delete),
+            style = type.topic, color = { AlmanacColors.Gold },
+        )
+    }
+}
 
 /** "487 MB" or "2.5 GB". With [like], a part of it: "0.9" of 2.5 GB, or "185" of 487 MB. */
 internal fun sizeOf(bytes: Long, like: Long? = null): String {

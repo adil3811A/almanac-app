@@ -160,6 +160,11 @@ class EditionRepositoryTest {
             listOf("ALTER TABLE stories RENAME COLUMN summary TO text", "ALTER TABLE stories DROP COLUMN body"),
             commandsOf(OneText),
         )
+        // The same words as Room's own, or the app would close on its first start after the update.
+        assertEquals(
+            listOf("CREATE TABLE IF NOT EXISTS `summaries` (`storyId` INTEGER NOT NULL, `model` TEXT NOT NULL, `text` TEXT NOT NULL, PRIMARY KEY(`storyId`))"),
+            commandsOf(AddSummaries),
+        )
     }
 
     private suspend fun commandsOf(update: Migration): List<String> {

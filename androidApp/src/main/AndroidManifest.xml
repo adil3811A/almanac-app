@@ -100,6 +100,11 @@
                 <action android:name="androidx.media3.session.MediaSessionService" />
             </intent-filter>
         </service>
+        <!-- In its own process: a bad model file or too little memory can't close the app. -->
+        <service
+            android:exported="false"
+            android:name=".model.ModelService"
+            android:process=":model" />
     </application>
 
 </manifest>

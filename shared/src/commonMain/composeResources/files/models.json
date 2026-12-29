@@ -1,0 +1,22 @@
+{
+  "models": [
+    {
+      "id": "qwen3.5-0.8b",
+      "name": "Small",
+      "note": "For most phones",
+      "url": "https://huggingface.co/litert-community/Qwen3.5-0.8B/resolve/c35e1d1b0a855f085b3ddd970061b0a409293c47/Qwen3.5-0.8B_mixed48_h1024.litertlm",
+      "bytes": 486539264,
+      "sha256": "61c65dbcaa86461184df1b60a82941c5d3e65fb535411d1b2192ccf222e98b35",
+      "memoryGb": 4
+    },
+    {
+      "id": "gemma-4-e2b",
+      "name": "Better",
+      "note": "For phones with more memory",
+      "url": "https://huggingface.co/litert-community/gemma-4-E2B-it-litert-lm/resolve/c6a1202a829ddd234650c1adaebfa7215c935c8b/gemma-4-E2B-it.litertlm",
+      "bytes": 2481831936,
+      "sha256": "3bbd6af6e175fec302cf1a0ebbbf13a0dd15a446215e20abec980042d9f27415",
+      "memoryGb": 8
+    }
+  ]
+}

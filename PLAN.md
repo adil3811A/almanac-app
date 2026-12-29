@@ -182,24 +182,26 @@ Do them in order. Each one ends with something Adil can see on his phone. **Stop
 - [ ] **12. Three smaller widgets.** First update, unless there is time.
 - [x] **13. Story pictures.** The picture in the full story, and tap to expand. Doesn't depend on tasks 5 to 12, so it can be done at any time after task 4. **Stop: Adil checks the animation.** Checked by Adil on his phone, 26 December 2026.
 
-## Next: the logic for summaries on the phone
+## Now: summaries on the phone
 
-Written 29 December 2026. Branch `phone-summaries`, not merged into `main` yet. The screens are done and Adil is trying them. The rules for them are in `docs/DESIGN.md`, "Summaries on your phone".
+Written 29 December 2026. Branch `phone-summaries`, not merged into `main` yet. The rules for them are in `docs/DESIGN.md`, "Summaries on your phone".
 
 **Decided by Adil:** a model is optional. A summary is written only after a tap on Summarise. The phone opens the article itself; the article is never shown or kept. Import takes `.litertlm` files only. Listening will use the phone's own voice.
 
-**Where it connects:** write a real `Summaries` (`shared/.../model/Summaries.kt`) and return it in `AlmanacApplication.summaries`. Then delete `PretendSummaries.kt`. Android only: iPhone passes nothing, so everything stays hidden there.
+**Built on 29 December, tested by machine, not yet by Adil on his phone:** download, import, remove, reading the article, writing, checking the numbers and saving. The code is in `shared/.../model/`. Android only: iPhone passes nothing, so everything stays hidden there. The list of models is one file, see `docs/MODELS.md`.
 
-**The order to build it**
+- The model runs in its own process (`ModelService`), which ends 45 seconds after the last summary.
+- Only whole sentences are shown, and only if all their numbers are in the article. If the first sentence is wrong it tries once more, then says so.
+- Closing a story doesn't stop its summary. Summarising another story does.
+- The article is read with a small reader of our own (`ArticleText.kt`), not Ksoup: it is what the models were tested with, and adds nothing to the app.
+- The app tells sites that it is Almanac. That opened 26 of 35 pages, against 23 when it looked like a browser.
 
-- [ ] **1. Download.** Android's `DownloadManager`, Wi-Fi only, from a fixed version, checksum verified. It continues after a lost connection or a closed app.
-- [ ] **2. Import.** Android's file picker. The file must begin with the bytes `LITERTLM`. Check the free space, copy it into the app's folder, do a short test run. The old model is deleted only after the new one works. Keep models out of Android's backup.
-- [ ] **3. Read the article.** Ktor and Ksoup. Take the paragraphs, the first 3000 characters. Never open meta.com or facebook.com. About 23 of 35 pages could be read; the rest are `Summary.Blocked`.
-- [ ] **4. Write the summary.** `com.google.ai.edge.litertlm:litertlm-android:0.21.0`, about 10 MB more in the app, 64-bit phones only. Run it in its own process, so a bad file can't crash the app, and close it soon after the last summary. `AlmanacApplication` must skip its normal start there.
-- [ ] **5. Check it.** Every number in the summary must be in the article. If not, try once more, then give up honestly.
-- [ ] **6. Save it.** A `summaries` table (story, model, text) with a migration from version 4 to 5. Leaving the story stops the writing.
-- [ ] **7. The phone's voice** for listening.
-- [ ] **8. Test on Adil's phone:** speed, memory and dropped frames. Not measured yet. On the laptop Gemma took 5 to 19 seconds a summary and up to 1.6 GB of memory (under a memory limit).
+**Still to do**
+
+- [ ] **Test on Adil's phone:** a real download, an import, a summary. Then speed, memory and dropped frames.
+- [ ] **The phone's voice** for listening.
+- [ ] **The small, fast build (`trial`) with a real summary.** It renames code, and the AI library is called from native code. The rule for it is in `proguard-rules.pro` but untested.
+- [ ] **Turn it on for the store** in `AlmanacApplication.summaries`, when Adil says so.
 
 **Models tested on 24 real articles**
 
@@ -229,8 +231,7 @@ Known weak points: it took "Hugging Face Papers" for the maker of a model, so le
 **Still open**
 
 - [ ] No model for "Small" has passed. Test another one (LFM2.5 1.2B about 737 MB, or Qwen3 1.7B about 977 MB), or offer only one model.
-- [ ] Messages for a failed download, a bad file and a full phone. `ModelState` has no place for them yet. Adil approves the design first.
-- [ ] Report has no address to send to.
+- [ ] Report has no address to send to. Put it in `REPORTS` in `AndroidSummaries.kt`; the button then appears.
 - [ ] Privacy policy: the phone will contact publishers' sites and Hugging Face.
 - [ ] "How Almanac works" must mention summaries once they really work.
 - [ ] Ask Adil: 30 stories by default instead of 20?

@@ -141,7 +141,7 @@ fun SettingsScreen(
                 if (models != null) {
                     val note = when {
                         models.coming != null -> Res.string.summaries_coming
-                        models.installed != null -> Res.string.summaries_on
+                        models.inUse != null -> Res.string.summaries_on
                         else -> Res.string.summaries_off
                     }
                     Way(stringResource(Res.string.summaries_title), stringResource(note), onModels)

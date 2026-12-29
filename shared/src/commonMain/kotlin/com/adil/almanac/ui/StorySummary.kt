@@ -5,9 +5,12 @@ import almanac.shared.generated.resources.summarise
 import almanac.shared.generated.resources.summary_again
 import almanac.shared.generated.resources.summary_blocked
 import almanac.shared.generated.resources.summary_note
+import almanac.shared.generated.resources.summary_offline
 import almanac.shared.generated.resources.summary_original
 import almanac.shared.generated.resources.summary_reading
 import almanac.shared.generated.resources.summary_report
+import almanac.shared.generated.resources.summary_stopped
+import almanac.shared.generated.resources.summary_unsure
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
@@ -64,8 +67,10 @@ import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.adil.almanac.model.Article
 import com.adil.almanac.model.Summaries
 import com.adil.almanac.model.Summary
+import com.adil.almanac.model.Trouble
 import kotlin.math.PI
 import kotlin.math.roundToInt
 import kotlin.math.sin
@@ -75,26 +80,32 @@ import org.jetbrains.compose.resources.stringResource
 /** What one full story knows about its summary. */
 @Stable
 class SummaryState(
-    private val story: Long,
+    private val article: Article,
     private val summaries: Summaries,
     private val summary: State<Summary>,
     private val wanted: MutableState<Boolean>,
 ) {
     val now get() = summary.value
+    /** Written just now, so its words fade in. */
+    var fresh = false
+        private set
+
+    val canReport get() = summaries.canReport
     val reading get() = now == Summary.Reading
     val written get() = (now as? Summary.Written)?.text
     val showing get() = wanted.value && written != null
 
     fun tap() = when (now) {
-        Summary.None -> {
+        Summary.None, is Summary.Failed -> {
             wanted.value = true
-            summaries.summarise(story)
+            fresh = true
+            summaries.summarise(article)
         }
         is Summary.Written -> wanted.value = !wanted.value
         Summary.Reading, Summary.Blocked -> Unit
     }
 
-    fun report() = summaries.report(story)
+    fun report() = summaries.report(article.id)
 }
 
 /** Null without a model: the story then shows the publisher's text only. */
@@ -102,10 +113,10 @@ class SummaryState(
 fun rememberSummary(story: StoryItem, summaries: Summaries?): SummaryState? {
     if (summaries == null || !story.url.startsWith("http")) return null
     val models by summaries.state.collectAsStateWithLifecycle()
-    if (models.installed == null) return null
+    if (models.inUse == null) return null
     val summary = remember(summaries, story.id) { summaries.of(story.id) }.collectAsStateWithLifecycle()
     val wanted = rememberSaveable(story.id) { mutableStateOf(false) }
-    return remember(summaries, story.id, summary, wanted) { SummaryState(story.id, summaries, summary, wanted) }
+    return remember(summaries, story.id, summary, wanted) { SummaryState(Article(story.id, story.title, story.source, story.url), summaries, summary, wanted) }
 }
 
 /** Source and age, with the one button that asks for the summary and then switches between the two texts. */
@@ -209,7 +220,7 @@ fun SummaryText(original: String, summary: SummaryState) {
                     .then(if (summary.showing) Modifier else hidden),
             ) {
                 if (text != null) Column {
-                    Written(text)
+                    Written(text, summary.fresh)
                     Row(
                         Modifier.fillMaxWidth().padding(top = 8.dp),
                         Arrangement.spacedBy(12.dp),
@@ -219,7 +230,7 @@ fun SummaryText(original: String, summary: SummaryState) {
                             stringResource(Res.string.summary_note), Modifier.weight(1f),
                             style = type.label, color = { AlmanacColors.Small },
                         )
-                        Box(
+                        if (summary.canReport) Box(
                             Modifier
                                 .heightIn(min = 48.dp)
                                 .clip(CircleShape)
@@ -246,8 +257,17 @@ fun SummaryText(original: String, summary: SummaryState) {
             }
         }
     }
-    if (summary.now == Summary.Blocked) BasicText(
-        stringResource(Res.string.summary_blocked),
+    val problem = when (val now = summary.now) {
+        Summary.Blocked -> Res.string.summary_blocked
+        is Summary.Failed -> when (now.trouble) {
+            Trouble.Offline -> Res.string.summary_offline
+            Trouble.NotSure -> Res.string.summary_unsure
+            Trouble.ModelStopped -> Res.string.summary_stopped
+        }
+        else -> null
+    }
+    if (problem != null) BasicText(
+        stringResource(problem),
         Modifier.padding(top = 14.dp).semantics { liveRegion = LiveRegionMode.Polite },
         style = type.label,
         color = { AlmanacColors.Small },
@@ -256,9 +276,9 @@ fun SummaryText(original: String, summary: SummaryState) {
 
 /** Words fade in from left to right as they are written. This only draws, so nothing jumps. */
 @Composable
-private fun Written(text: String) {
+private fun Written(text: String, fresh: Boolean) {
     // A summary that was there before is simply shown.
-    val seen = remember { Animatable(if (text.length > 80) text.length.toFloat() else 0f) }
+    val seen = remember { Animatable(if (fresh) 0f else text.length.toFloat()) }
     LaunchedEffect(text.length) {
         val left = (text.length - seen.value).coerceAtLeast(0f)
         seen.animateTo(text.length.toFloat(), tween((left * 18).toInt().coerceIn(120, 4000), easing = LinearEasing))

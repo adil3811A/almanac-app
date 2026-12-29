@@ -7,6 +7,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -19,6 +20,10 @@ class MainActivity : ComponentActivity() {
     /** The story tapped on the widget or in an alert, until it is open. */
     private var asked by mutableStateOf<Long?>(null)
 
+    private val pickModel = registerForActivityResult(ActivityResultContracts.OpenDocument()) { file ->
+        if (file != null) (application as AlmanacApplication).summaries?.bring(file)
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         val bars = SystemBarStyle.dark(Color.TRANSPARENT)
         enableEdgeToEdge(statusBarStyle = bars, navigationBarStyle = bars)
@@ -28,6 +33,8 @@ class MainActivity : ComponentActivity() {
         if (savedInstanceState == null && !again) asked = storyIn(intent)
         val app = application as AlmanacApplication
         val addWidget = if (canAddWidget(this)) ({ addTodayWidget(this) }) else null
+        // Model files have no type of their own. What is inside is checked later.
+        app.summaries?.picker = { runCatching { pickModel.launch(arrayOf("*/*")) } }
         setContent {
             App(
                 app.repository, app.settings, addWidget, BuildConfig.VERSION_NAME, onVersion = app.stats::toggle,
@@ -35,6 +42,11 @@ class MainActivity : ComponentActivity() {
                 summaries = app.summaries,
             )
         }
+    }
+
+    override fun onDestroy() {
+        super.onDestroy()
+        if (isFinishing) (application as AlmanacApplication).summaries?.picker = null
     }
 
     override fun onNewIntent(intent: Intent) {

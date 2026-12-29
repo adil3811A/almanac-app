@@ -44,6 +44,29 @@ data class ReadRow(@PrimaryKey val storyId: Long)
 @Entity(tableName = "edition_tag")
 data class TagRow(val etag: String?, @PrimaryKey val id: Int = 0)
 
+/** A summary written on this phone, and the model that wrote it. */
+@Entity(tableName = "summaries")
+data class SummaryRow(@PrimaryKey val storyId: Long, val model: String, val text: String)
+
+@Dao
+interface SummaryDao {
+    @Query("SELECT * FROM summaries WHERE storyId = :story")
+    suspend fun find(story: Long): SummaryRow?
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insert(row: SummaryRow)
+
+    @Query("DELETE FROM summaries WHERE storyId != :story AND storyId NOT IN (SELECT id FROM stories)")
+    suspend fun forgetOthers(story: Long)
+
+    /** Summaries of stories that have left the edition go. */
+    @Transaction
+    suspend fun save(row: SummaryRow) {
+        insert(row)
+        forgetOthers(row.storyId)
+    }
+}
+
 @Dao
 interface EditionDao {
     @Query("SELECT * FROM stories ORDER BY rank")
@@ -78,10 +101,11 @@ interface EditionDao {
     }
 }
 
-@Database(entities = [StoryRow::class, ReadRow::class, TagRow::class], version = 4, exportSchema = false)
+@Database(entities = [StoryRow::class, ReadRow::class, TagRow::class, SummaryRow::class], version = 5, exportSchema = false)
 @ConstructedBy(AlmanacDatabaseConstructor::class)
 abstract class AlmanacDatabase : RoomDatabase() {
     abstract fun edition(): EditionDao
+    abstract fun summaries(): SummaryDao
 }
 
 @Suppress("KotlinNoActualForExpect")
@@ -114,7 +138,15 @@ internal object OneText : Migration(3, 4) {
     }
 }
 
+/** Room compares this with [SummaryRow], so both must say the same. */
+internal object AddSummaries : Migration(4, 5) {
+    override suspend fun migrate(connection: SQLiteConnection) = connection.execSQL(
+        "CREATE TABLE IF NOT EXISTS `summaries` " +
+            "(`storyId` INTEGER NOT NULL, `model` TEXT NOT NULL, `text` TEXT NOT NULL, PRIMARY KEY(`storyId`))",
+    )
+}
+
 const val DATABASE_NAME = "almanac.db"
 
 fun RoomDatabase.Builder<AlmanacDatabase>.open(io: CoroutineDispatcher): AlmanacDatabase =
-    setDriver(BundledSQLiteDriver()).addMigrations(AddTags, AddPictures, OneText).setQueryCoroutineContext(io).build()
+    setDriver(BundledSQLiteDriver()).addMigrations(AddTags, AddPictures, OneText, AddSummaries).setQueryCoroutineContext(io).build()

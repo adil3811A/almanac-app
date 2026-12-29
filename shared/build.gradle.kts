@@ -52,6 +52,7 @@ kotlin {
             implementation(libs.media3.session)
             implementation(project.dependencies.platform(libs.firebase.bom))
             implementation(libs.firebase.messaging)
+            implementation(libs.litertlm)
         }
         iosMain.dependencies {
             implementation(libs.ktor.client.darwin)

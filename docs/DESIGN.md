@@ -57,13 +57,15 @@ All movement uses 420 ms with easing `cubic-bezier(0.2, 0.8, 0.2, 1)`.
 ### Summaries on your phone
 Pictures: `screens/summaries/`. Designs: `prototype/summaries/` (`Main` is choosing a model). The online design page may be gone, so these are the originals. (Adil, 29 December 2026.)
 
-**Only the screens are built.** They know nothing but the interface `model/Summaries.kt`. `PretendSummaries` in `androidApp` plays them in test builds, with a sample text. The store version gets `null` and hides all of it. To finish the feature, write a real `Summaries` and return it in `AlmanacApplication.summaries`.
+The screens know only the interface `model/Summaries.kt`. `AndroidSummaries` does the work. The store version gets `null` and hides all of it, until Adil turns it on in `AlmanacApplication.summaries`.
 
 - A model is optional. Without one, a story shows the publisher's text only, with no button.
-- **Settings > Summaries on your phone:** choose Small or Better, or import a file. One is marked as best for the phone. The drawing stays in the same place through choosing, downloading, checking and ready.
-- Changing models keeps the old one until the new one works. Cancel goes back to it.
+- **Settings > Summaries on your phone:** choose a model from the list, or import a file. One is marked as best for the phone. The drawing stays in the same place through choosing, downloading, checking and ready.
+- The list of models is one file, easy to change: see `MODELS.md`.
+- Several models can be on the phone. One is in use. Each one on the phone, downloaded or imported, has its own Remove on its card, which asks for a second tap. (Adil, 29 December 2026.)
+- What went wrong stands in the line under Import, in white.
 - **In a story:** a small button right of the source, under the title. Summarise (gold), Reading (three dots), then Original and Summary to switch between the two texts. The words fade in from left to right.
-- Under a summary: "Written by AI on your phone. It can be wrong." and Report.
+- Under a summary: "Written by AI on your phone. It can be wrong." and Report. Report stays hidden until there is an address for it.
 - If the site blocks apps, the button goes and one line says why.
 - The link at the end names the site: "Read on bbc.com".
 
