@@ -1,6 +1,7 @@
 package com.adil.almanac.ui
 
 import androidx.compose.animation.core.Animatable
+import androidx.compose.foundation.lazy.LazyListItemInfo
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
@@ -45,7 +46,28 @@ class Scrubber(private val list: LazyListState, private val scope: CoroutineScop
     private var follow: Job? = null
 
     /** Where the mark is drawn. Read it while drawing, not while composing. */
-    val mark: Float get() = (if (holds) position else list.storyPosition()).coerceAtLeast(0f)
+    val mark: Float get() = (if (holds) position else listMark()).coerceAtLeast(0f)
+
+    /** Known once the date has been on screen. */
+    private var dateHeight = 0
+
+    /**
+     * The story at the top of the list. The last stories can never get up there, because the list ends first.
+     * So while its last row comes in, the mark glides on, and at the very end it is on the last story.
+     */
+    private fun listMark(): Float {
+        val position = list.storyPosition()
+        val info = list.layoutInfo
+        val items = info.visibleItemsInfo
+        items.find { it.index == DATE_INDEX }?.let { dateHeight = it.size }
+        val end = items.lastOrNull()?.takeIf { it.index == info.totalItemsCount - 1 && it.index >= FIRST_STORY_INDEX }
+            ?: return position
+        val left = end.offset + end.size + info.afterContentPadding - info.viewportEndOffset
+        val first = items.find { it.index == FIRST_STORY_INDEX }
+        val gone = first?.let { dateHeight + pinnedHeight(items) - it.offset }
+        val last = end.index - FIRST_STORY_INDEX - if (end.contentType == "story") 0 else 1
+        return markNearEnd(position, last, left, end.size + info.afterContentPadding, gone)
+    }
 
     fun grab(to: Float) {
         held = true
@@ -59,7 +81,8 @@ class Scrubber(private val list: LazyListState, private val scope: CoroutineScop
         // The first story means the very top, with the date.
         target = if (to < 0.5f) -1f else to
         if (follow?.isActive != true) {
-            position = list.storyPosition()
+            // From where the mark is seen, so it never jumps.
+            position = if (holds) position else listMark()
             holds = true
             follow = scope.launch { follow() }
         }
@@ -116,8 +139,21 @@ class Scrubber(private val list: LazyListState, private val scope: CoroutineScop
     }
 }
 
-private fun LazyListState.pinnedHeight() =
-    layoutInfo.visibleItemsInfo.find { it.index == PINNED_INDEX }?.size ?: 0
+private fun LazyListState.pinnedHeight() = pinnedHeight(layoutInfo.visibleItemsInfo)
+
+private fun pinnedHeight(items: List<LazyListItemInfo>) = items.find { it.index == PINNED_INDEX }?.size ?: 0
+
+/**
+ * @param left how far the list can still scroll.
+ * @param over the distance before the end in which the mark goes over to the [last] story.
+ * @param gone how far the list has scrolled, if known. A short list starts on its first story all the same.
+ */
+internal fun markNearEnd(position: Float, last: Int, left: Int, over: Int, gone: Int?): Float {
+    val from = position.coerceAtLeast(0f)
+    val distance = if (gone == null) over else minOf(over, left + gone)
+    if (distance <= 0 || left >= distance || last <= from) return position
+    return from + (last - from) * (1f - left.coerceAtLeast(0) / distance.toFloat())
+}
 
 fun LazyListState.storyPosition(): Float {
     val items = layoutInfo.visibleItemsInfo

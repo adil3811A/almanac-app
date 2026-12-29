@@ -76,7 +76,7 @@ The screens know only the interface `model/Summaries.kt`. `AndroidSummaries` doe
   - Each dot starts 182 from the middle, 1.4 radians further round, faint (20%) and 1.5 in radius. It arrives over the next 6%, slowing down at the end. The whole circle turns slowly.
 
 ### Behaviour
-- The row of small lines is reading progress: one per story, and it turns gold once the story has been opened or heard.
+- The row of small lines is reading progress: one per story, and it turns gold once the story has been opened or heard. The white line is the story at the top of the list. The last stories can't get to the top, so it glides on to the last one as the list ends.
 - The player bar has a line to drag, buttons for 10 seconds back and forward, and the time. (Adil, 27 December 2026.)
 - Settings has a "How Almanac works" page, "Many in, a few out": four levels of lines (Collected, Chosen, In the publisher's words, On your phone) go from 44 grey to 4 gold, each drawn when it comes into view. Then a gold card about mistakes, a short "Under the hood", who makes it and two links. It says only what the backend really does: since 29 December 2026 AI sorts the stories and writes nothing. (Adil, 28 December 2026.)
 - The first full story says once that stories can be swiped, on a light card. The page leans over and back to show it. (Adil, 28 December 2026.)
