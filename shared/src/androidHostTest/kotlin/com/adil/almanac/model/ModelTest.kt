@@ -128,6 +128,14 @@ class ModelTest {
     }
 
     @Test
+    fun aSentenceMayEndInCapitals() = runTest {
+        assertEquals("It is by OpenAI.", finished("It is by OpenAI. Then"))
+        assertEquals("", finished("The U.S. army"))
+        val text = "It was founded by OpenAI. It is used in the U.S."
+        assertEquals(text, write(article, "text", { flowOf("It was", text) }, {}))
+    }
+
+    @Test
     fun aHalfSentenceIsLeftOut() = runTest {
         assertEquals("One is done.", write(article, "text", { flowOf("One is done. The second was cut") }, {}))
         assertNull(write(article, "text", { flowOf("Cut off in the") }, {}))

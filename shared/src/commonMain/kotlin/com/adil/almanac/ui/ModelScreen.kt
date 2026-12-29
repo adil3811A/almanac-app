@@ -58,6 +58,7 @@ import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -114,6 +115,8 @@ fun ModelScreen(summaries: Summaries, state: ModelState, onBack: () -> Unit) {
             picked = null
         }
     }
+    // The reason stands beside the choices, so that is where a failure leads.
+    LaunchedEffect(state.problem) { if (state.problem != null) choosing = true }
     val step = when {
         state.coming != null -> if (state.checking) ModelStep.Check else ModelStep.Download
         state.inUse != null && !choosing -> ModelStep.Ready
@@ -216,7 +219,7 @@ fun ModelScreen(summaries: Summaries, state: ModelState, onBack: () -> Unit) {
                                     },
                                     onClick = {
                                         if (pick.here) choosing = false
-                                        if (!pick.here) summaries.download(pick) else if (!kept) summaries.use(pick)
+                                        if (pick.here) summaries.use(pick) else summaries.download(pick)
                                     },
                                 )
                             }
@@ -243,9 +246,13 @@ fun ModelScreen(summaries: Summaries, state: ModelState, onBack: () -> Unit) {
                                 picked = state.inUse?.id
                                 choosing = true
                             }
-                            TextButton(stringResource(Res.string.model_remove, sizeOf(shown?.bytes ?: 0)), gold = false) {
-                                choosing = false
-                                state.inUse?.let(summaries::remove)
+                            var sure by rememberSure()
+                            TextButton(
+                                if (sure) stringResource(Res.string.model_delete_sure)
+                                else stringResource(Res.string.model_remove, sizeOf(shown?.bytes ?: 0)),
+                                gold = false,
+                            ) {
+                                if (sure) state.inUse?.let(summaries::remove) else sure = true
                             }
                         }
                     }
@@ -367,15 +374,21 @@ private fun TextButton(label: String, gold: Boolean, onClick: () -> Unit) = Box(
     )
 }
 
-/** Asks once more before gigabytes are gone. */
+/** Whether the reader has tapped Remove once. Gigabytes only go with a second tap, within 4 seconds. */
+@Composable
+private fun rememberSure(): MutableState<Boolean> {
+    val sure = remember { mutableStateOf(false) }
+    LaunchedEffect(sure.value) {
+        if (!sure.value) return@LaunchedEffect
+        delay(4000)
+        sure.value = false
+    }
+    return sure
+}
+
 @Composable
 private fun Remove(onRemove: () -> Unit) {
-    var sure by remember { mutableStateOf(false) }
-    LaunchedEffect(sure) {
-        if (!sure) return@LaunchedEffect
-        delay(4000)
-        sure = false
-    }
+    var sure by rememberSure()
     Box(
         Modifier
             .heightIn(min = 48.dp)

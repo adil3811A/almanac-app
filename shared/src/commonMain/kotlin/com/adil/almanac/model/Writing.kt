@@ -31,9 +31,10 @@ private fun numbersIn(text: String) = Number.findAll(text).map { it.value.replac
 /** The numbers in [summary] that [source] doesn't have. The model has made them up. */
 internal fun inventedNumbers(summary: String, source: String): Set<String> = numbersIn(summary) - numbersIn(source)
 
-private val SentenceEnd = Regex("[\\p{Ll}\\d%)”\"’][.!?][\"”’)]*(?=\\s)")
+private val SentenceEnd = Regex("(?:[\\p{Ll}\\d%)”\"’]|\\p{Lu}{2})[.!?][\"”’)]*(?=\\s)")
+private val LastEnd = Regex("[.!?][\"”’)]*$")
 
-/** The finished sentences at the start of [text]. At the very end, everything counts as finished. */
+/** The finished sentences at the start of [text], which may still grow. "AI." ends one, the dots in "U.S." don't. */
 internal fun finished(text: String): String =
     SentenceEnd.findAll(text).lastOrNull()?.let { text.substring(0, it.range.last + 1) }.orEmpty().trim()
 
@@ -66,7 +67,8 @@ internal suspend fun write(
         }.collect()
         // The model may have been cut off in the middle of its last sentence.
         if (!wrong) {
-            val all = finished(whole.trim() + " ")
+            val end = whole.trim()
+            val all = if (LastEnd.containsMatchIn(end)) end else finished(end)
             if (all.length > shown.length && honest(all)) shown = all
         }
         if (shown.isNotEmpty()) {

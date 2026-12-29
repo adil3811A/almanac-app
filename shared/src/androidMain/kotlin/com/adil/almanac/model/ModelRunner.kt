@@ -25,7 +25,8 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
-internal class ModelStopped : Exception()
+/** @param refused the model itself said no. Otherwise its process ended, perhaps only for lack of memory. */
+internal class ModelStopped(val refused: Boolean = false) : Exception()
 
 /** The app's side of [ModelService]. Use it from the main thread. */
 internal class ModelRunner(private val context: Context, private val scope: CoroutineScope) {
@@ -59,7 +60,7 @@ internal class ModelRunner(private val context: Context, private val scope: Coro
             if (message.arg1 == mine) when (message.what) {
                 TEXT -> trySend(message.data.getString(WORDS).orEmpty())
                 DONE -> close()
-                FAILED -> close(ModelStopped())
+                FAILED -> close(ModelStopped(refused = true))
             }
             true
         })
@@ -99,10 +100,7 @@ internal class ModelRunner(private val context: Context, private val scope: Coro
 
             private fun lost() {
                 if (link?.connection !== this) return
-                val died = onDeath
                 close()
-                service.completeExceptionally(ModelStopped())
-                died?.invoke()
             }
         }
         link = Link(connection, service)
@@ -116,7 +114,13 @@ internal class ModelRunner(private val context: Context, private val scope: Coro
     /** Ends the process and gives its memory back. */
     fun close() {
         leaving?.cancel()
-        link?.let { runCatching { context.unbindService(it.connection) } }
+        val old = link ?: return
         link = null
+        runCatching { context.unbindService(old.connection) }
+        // Android says nothing after this. Whoever still waits for an answer must hear it from here.
+        old.service.completeExceptionally(ModelStopped())
+        val waiting = onDeath
+        onDeath = null
+        waiting?.invoke()
     }
 }

@@ -11,6 +11,8 @@ import io.ktor.http.contentType
 import io.ktor.http.isSuccess
 import io.ktor.utils.io.readRemaining
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import kotlinx.io.readString
 
 sealed interface Page {
@@ -31,9 +33,10 @@ class ArticleReader(client: HttpClient) {
         }
     }
 
-    suspend fun read(url: String): Page {
-        if (!allowed(url)) return Page.Closed
-        return try {
+    // Away from the screens: a page can be several megabytes.
+    suspend fun read(url: String): Page = withContext(Dispatchers.Default) {
+        if (!allowed(url)) return@withContext Page.Closed
+        try {
             client.prepareGet(url) {
                 // It says who it is. Some sites that turn browsers away then even answer.
                 header(HttpHeaders.UserAgent, "Mozilla/5.0 (Linux; Android; Mobile) Almanac/1.0")

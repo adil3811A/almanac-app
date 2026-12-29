@@ -6,6 +6,7 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
+import android.os.SystemClock
 import android.provider.OpenableColumns
 import com.adil.almanac.data.SummaryDao
 import com.adil.almanac.data.SummaryRow
@@ -126,14 +127,22 @@ class AndroidSummaries(private val context: Context, private val saved: SummaryD
             .setTitle("Almanac: ${offer.name}")
             .setDestinationUri(Uri.fromFile(part))
             .setAllowedOverMetered(false)
-        val id = downloads.enqueue(request)
-        notes.edit().putString(COMING, model.id).putLong(DOWNLOAD, id).apply()
+        // Together, or a Cancel in between would leave a download that nobody knows.
+        val id = withContext(NonCancellable + Dispatchers.IO) {
+            downloads.enqueue(request).also { notes.edit().putString(COMING, model.id).putLong(DOWNLOAD, it).apply() }
+        }
         follow(offer, id)
     }
 
     /** A download goes on while the app is closed. This picks it up again. */
     private fun goOn() {
-        val offer = offers.find { it.id == notes.getString(COMING, null) } ?: return
+        val coming = notes.getString(COMING, null) ?: return
+        val offer = offers.find { it.id == coming }
+        if (offer == null) {
+            // An update of the app has taken it off the list.
+            scope.launch { forget(coming) }
+            return
+        }
         val model = state.value.models.first { it.id == offer.id }
         add(model) {
             if (withContext(Dispatchers.IO) { fileOf(offer.id).exists() }) tryOut(offer.id, offer.name)
@@ -142,6 +151,7 @@ class AndroidSummaries(private val context: Context, private val saved: SummaryD
     }
 
     private suspend fun follow(offer: Offer, id: Long) {
+        val start = SystemClock.elapsedRealtime()
         while (true) {
             var status = DownloadManager.STATUS_FAILED
             var reason = 0
@@ -161,8 +171,13 @@ class AndroidSummaries(private val context: Context, private val saved: SummaryD
                 DownloadManager.STATUS_FAILED ->
                     throw NotAdded(if (reason == DownloadManager.ERROR_INSUFFICIENT_SPACE) Problem.NoSpace else Problem.Stopped)
             }
-            val waiting = status == DownloadManager.STATUS_PAUSED &&
-                (reason == DownloadManager.PAUSED_QUEUED_FOR_WIFI || reason == DownloadManager.PAUSED_WAITING_FOR_NETWORK)
+            val waiting = when (status) {
+                DownloadManager.STATUS_PAUSED ->
+                    reason == DownloadManager.PAUSED_QUEUED_FOR_WIFI || reason == DownloadManager.PAUSED_WAITING_FOR_NETWORK
+                // Without Wi-Fi newer phones don't even start it.
+                DownloadManager.STATUS_PENDING -> SystemClock.elapsedRealtime() - start > 4000
+                else -> false
+            }
             state.update { it.copy(waiting = waiting) }
             // Often while someone is watching, rarely otherwise.
             delay(if (arrived.subscriptionCount.value > 0) 300 else 2000)
@@ -175,7 +190,8 @@ class AndroidSummaries(private val context: Context, private val saved: SummaryD
             if (!part.renameTo(fileOf(offer.id))) throw IOException()
         }
         // Forgets the download. Its file has another name by now, so it stays.
-        downloads.remove(id)
+        withContext(Dispatchers.IO) { runCatching { downloads.remove(id) } }
+        notes.edit().remove(DOWNLOAD).apply()
         tryOut(offer.id, offer.name)
     }
 
@@ -254,9 +270,7 @@ class AndroidSummaries(private val context: Context, private val saved: SummaryD
                     else -> Problem.Stopped
                 }
                 withContext(NonCancellable) {
-                    notes.getLong(DOWNLOAD, -1).let { if (it >= 0) downloads.remove(it) }
-                    notes.edit().remove(COMING).remove(DOWNLOAD).apply()
-                    delete(model.id)
+                    forget(model.id)
                     state.update { it.copy(coming = null, waiting = false, checking = false, problem = problem) }
                     arrived.value = 0
                 }
@@ -268,19 +282,29 @@ class AndroidSummaries(private val context: Context, private val saved: SummaryD
     /** Loads the model and lets it write a word. Only then it counts. */
     private suspend fun tryOut(id: String, name: String) {
         state.update { it.copy(checking = true) }
-        writing?.cancelAndJoin()
-        val words = try {
-            withTimeout(180_000) {
-                runner.ask(fileOf(id), cache(id), SYSTEM, "Say hello in one short sentence.").first { it.isNotBlank() }
+        // A summary that is being written may finish first.
+        writing?.join()
+        var ended = 0
+        while (true) {
+            // In the background Android may end the model at any time. That says nothing about the model.
+            while (!inFront()) delay(1000)
+            try {
+                withTimeout(180_000) {
+                    runner.ask(fileOf(id), cache(id), SYSTEM, "Say hello in one short sentence.").first { it.isNotBlank() }
+                }
+                break
+            } catch (e: Exception) {
+                currentCoroutineContext().ensureActive()
+                val refused = e is NoSuchElementException || e is ModelStopped && e.refused
+                if (refused || inFront() && ++ended == 2) throw ModelStopped(refused = true)
+                runner.close()
             }
-        } catch (_: TimeoutCancellationException) {
-            throw ModelStopped()
-        } catch (_: NoSuchElementException) {
-            throw ModelStopped()
         }
-        check(words.isNotBlank())
         notes.edit().putString(NAME + id, name).putString(IN_USE, id).remove(COMING).remove(DOWNLOAD).apply()
     }
+
+    private fun inFront() = ActivityManager.RunningAppProcessInfo().also(ActivityManager::getMyMemoryState).importance <=
+        ActivityManager.RunningAppProcessInfo.IMPORTANCE_FOREGROUND
 
     private suspend fun cache(id: String) = withContext(Dispatchers.IO) { cacheOf(id).apply { mkdirs() } }
 
@@ -291,11 +315,13 @@ class AndroidSummaries(private val context: Context, private val saved: SummaryD
 
     override fun cancel() {
         adding?.cancel()
-        runner.close()
+        // Only the try-out is ended with it, not a summary that another model is writing.
+        if (state.value.checking) runner.close()
     }
 
     override fun use(model: Model) {
         notes.edit().putString(IN_USE, model.id).apply()
+        state.update { it.copy(problem = null) }
         scope.launch { refresh() }
     }
 
@@ -309,6 +335,14 @@ class AndroidSummaries(private val context: Context, private val saved: SummaryD
             delete(model.id)
             refresh()
         }
+    }
+
+    /** Nothing stays of a model that didn't make it. */
+    private suspend fun forget(id: String) {
+        val download = notes.getLong(DOWNLOAD, -1)
+        withContext(Dispatchers.IO) { if (download >= 0) runCatching { downloads.remove(download) } }
+        notes.edit().remove(COMING).remove(DOWNLOAD).apply()
+        delete(id)
     }
 
     private suspend fun delete(id: String) = withContext(Dispatchers.IO) {
@@ -392,11 +426,12 @@ class AndroidSummaries(private val context: Context, private val saved: SummaryD
     }
 }
 
-private fun sha256(file: File): String {
+private suspend fun sha256(file: File): String {
     val digest = MessageDigest.getInstance("SHA-256")
     file.inputStream().use { input ->
         val buffer = ByteArray(1 shl 20)
         while (true) {
+            currentCoroutineContext().ensureActive()
             val n = input.read(buffer)
             if (n < 0) break
             digest.update(buffer, 0, n)

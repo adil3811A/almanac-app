@@ -24,6 +24,8 @@ class MainActivity : ComponentActivity() {
         if (file != null) (application as AlmanacApplication).summaries?.bring(file)
     }
 
+    private val pick: () -> Unit = { runCatching { pickModel.launch(arrayOf("*/*")) } }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         val bars = SystemBarStyle.dark(Color.TRANSPARENT)
         enableEdgeToEdge(statusBarStyle = bars, navigationBarStyle = bars)
@@ -34,7 +36,7 @@ class MainActivity : ComponentActivity() {
         val app = application as AlmanacApplication
         val addWidget = if (canAddWidget(this)) ({ addTodayWidget(this) }) else null
         // Model files have no type of their own. What is inside is checked later.
-        app.summaries?.picker = { runCatching { pickModel.launch(arrayOf("*/*")) } }
+        app.summaries?.picker = pick
         setContent {
             App(
                 app.repository, app.settings, addWidget, BuildConfig.VERSION_NAME, onVersion = app.stats::toggle,
@@ -46,7 +48,8 @@ class MainActivity : ComponentActivity() {
 
     override fun onDestroy() {
         super.onDestroy()
-        if (isFinishing) (application as AlmanacApplication).summaries?.picker = null
+        // After a quick return the next screen has already put its own there.
+        (application as AlmanacApplication).summaries?.let { if (it.picker === pick) it.picker = null }
     }
 
     override fun onNewIntent(intent: Intent) {

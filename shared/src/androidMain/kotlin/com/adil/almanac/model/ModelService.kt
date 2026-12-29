@@ -83,6 +83,8 @@ class ModelService : Service() {
         if (current != number) return
         try {
             val engine = load(data.getString(PATH)!!, data.getString(CACHE)!!)
+            // Loading takes a while. The reader may have gone on to another story.
+            if (current != number) return
             val config = ConversationConfig(
                 systemInstruction = Contents.of(data.getString(SYSTEM_TEXT)!!),
                 // The same answer every time. Only a second try may choose other words.
@@ -92,6 +94,7 @@ class ModelService : Service() {
             )
             engine.createConversation(config).use { talk ->
                 conversation = talk
+                if (current != number) return
                 val words = StringBuilder()
                 runBlocking {
                     talk.sendMessageStream(data.getString(QUESTION)!!).collect { part ->
