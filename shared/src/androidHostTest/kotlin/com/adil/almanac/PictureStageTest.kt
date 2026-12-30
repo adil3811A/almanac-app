@@ -34,7 +34,7 @@ private val Slot = Rect(66f, 700f, 1014f, 1131f)
 class PictureStageTest {
     @Test
     fun onlyAStoryWithAPictureGetsSpaceForOne() {
-        fun story(image: String) = StoryItem(1, 1, "", "", "", "", "", false, "", false, imageUrl = image)
+        fun story(image: String) = StoryItem(1, 1, "", "", "", "", "", false, "", imageUrl = image)
         assertTrue(story("https://example.com/a.jpg").hasPicture)
         assertFalse(story("").hasPicture)
     }

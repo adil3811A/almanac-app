@@ -1,14 +1,9 @@
 package com.adil.almanac
 
-import almanac.shared.generated.resources.Res
-import almanac.shared.generated.resources.back
-import almanac.shared.generated.resources.done
 import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
@@ -35,12 +30,9 @@ import com.adil.almanac.data.SettingsStore
 import com.adil.almanac.model.Summaries
 import com.adil.almanac.ui.AlmanacColors
 import com.adil.almanac.ui.AlmanacTheme
-import com.adil.almanac.ui.Glyph
-import com.adil.almanac.ui.GlyphButton
 import com.adil.almanac.ui.HowItWorks
 import com.adil.almanac.ui.ModelScreen
 import com.adil.almanac.ui.Onboarding
-import com.adil.almanac.ui.Picker
 import com.adil.almanac.ui.PlayerBar
 import com.adil.almanac.ui.SettingsScreen
 import com.adil.almanac.ui.SettingsViewModel
@@ -53,7 +45,6 @@ import com.adil.almanac.ui.TodayViewModel
 import com.adil.almanac.ui.Tour
 import com.adil.almanac.ui.TourOverlay
 import com.adil.almanac.ui.almanacTween
-import org.jetbrains.compose.resources.stringResource
 
 private const val NO_STORY = -1L
 
@@ -146,7 +137,6 @@ private fun Reader(
     val now = listening?.now?.collectAsStateWithLifecycle()?.value
     val stage = remember { StoryStage(scope, today::markRead) }
     var settingsOpen by rememberSaveable { mutableStateOf(false) }
-    var pickerOpen by rememberSaveable { mutableStateOf(false) }
     var howOpen by rememberSaveable { mutableStateOf(false) }
     var modelsOpen by rememberSaveable { mutableStateOf(false) }
     val models = summaries?.state?.collectAsStateWithLifecycle()?.value
@@ -178,7 +168,6 @@ private fun Reader(
         LaunchedEffect(asked) {
             // If the story can't be found, the app just stays on today.
             (state.stories.find { it.id == asked } ?: today.find(asked))?.let {
-                pickerOpen = false
                 howOpen = false
                 modelsOpen = false
                 settingsOpen = false
@@ -201,7 +190,6 @@ private fun Reader(
         TodayScreen(
             state = state,
             stage = stage,
-            forYou = settings.interests.isNotEmpty(),
             onPrepare = today::prepare,
             onSettings = { settingsOpen = true },
             onRetry = today::refresh,
@@ -219,31 +207,18 @@ private fun Reader(
             PlayerBar(listening, now, covered = { stage.pictures.progress.value })
         }
     }
-    SlideOver(settingsOpen, onBack = { settingsOpen = false }, covered = pickerOpen || howOpen || modelsOpen) {
-        Box(hiddenWhen(pickerOpen || howOpen || modelsOpen)) {
+    SlideOver(settingsOpen, onBack = { settingsOpen = false }, covered = howOpen || modelsOpen) {
+        Box(hiddenWhen(howOpen || modelsOpen)) {
             SettingsScreen(
                 settings = settings,
                 version = version,
                 onVersion = onVersion,
                 onAlerts = { on -> choices.change { it.copy(alerts = on) } },
                 onCount = { count -> choices.change { it.copy(count = count) } },
-                onInterests = { pickerOpen = true },
                 models = models,
                 onModels = { modelsOpen = true },
                 onHow = { howOpen = true },
                 onBack = { settingsOpen = false },
-            )
-        }
-    }
-    SlideOver(pickerOpen, onBack = { pickerOpen = false }) {
-        Box(Modifier.statusBarsPadding()) {
-            Picker(
-                settings.interests, choices::toggle, stringResource(Res.string.done), { pickerOpen = false },
-                Modifier.padding(top = 68.dp),
-            )
-            GlyphButton(
-                Glyph.Back, stringResource(Res.string.back), { pickerOpen = false },
-                Modifier.padding(start = 12.dp, top = 8.dp),
             )
         }
     }

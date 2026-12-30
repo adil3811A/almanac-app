@@ -40,8 +40,6 @@ data class StoryItem(
     val topic: String,
     val read: Boolean,
     val url: String,
-    /** Carries one of the chosen interests. */
-    val forYou: Boolean,
     /** Empty if there is none. */
     val imageUrl: String = "",
     /** Null when it can't be listened to. */
@@ -98,7 +96,7 @@ class TodayViewModel(private val repository: EditionRepository, settings: Flow<S
 
     /** A story that isn't on the screen: past the reader's number of stories, newer or older. */
     suspend fun find(id: Long): StoryItem? = withTimeoutOrNull(FINDING_MS) {
-        repository.story(id)?.toItem(Clock.System.now(), interests = emptySet())
+        repository.story(id)?.toItem(Clock.System.now())
     }
 
     /** Called whenever the app comes to the front. Quiet: the saved edition stays on screen. */
@@ -113,10 +111,10 @@ class TodayViewModel(private val repository: EditionRepository, settings: Flow<S
 
 private fun Edition.toReady(now: Instant, settings: Settings) = TodayState.Ready(
     date = dayAndMonth(date),
-    stories = stories.take(settings.count).map { it.toItem(now, settings.interests) },
+    stories = stories.take(settings.count).map { it.toItem(now) },
 )
 
-private fun Story.toItem(now: Instant, interests: Set<String>) = StoryItem(
+private fun Story.toItem(now: Instant) = StoryItem(
     id = id,
     rank = rank,
     title = title,
@@ -126,7 +124,6 @@ private fun Story.toItem(now: Instant, interests: Set<String>) = StoryItem(
     topic = topic,
     read = read,
     url = url,
-    forYou = tags.any { it in interests },
     imageUrl = imageUrl.orEmpty(),
     audioUrl = audioUrl,
 )

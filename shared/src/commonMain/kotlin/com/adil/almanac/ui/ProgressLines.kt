@@ -36,7 +36,7 @@ import org.jetbrains.compose.resources.stringResource
  * One line per story, taller every tenth, all drawn in one canvas. A line fades to gold when its
  * story is read. The line of the story at the top of the list is bright, and dragging moves the list.
  *
- * @param lines the line of each story in the current topic.
+ * @param lines the line of each story in the list.
  * @param onLand called with the place, among the shown stories, where the finger let go.
  */
 @Composable

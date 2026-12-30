@@ -182,6 +182,8 @@ Do them in order. Each one ends with something Adil can see on his phone. **Stop
 - [ ] **12. Three smaller widgets.** First update, unless there is time.
 - [x] **13. Story pictures.** The picture in the full story, and tap to expand. Doesn't depend on tasks 5 to 12, so it can be done at any time after task 4. **Stop: Adil checks the animation.** Checked by Adil on his phone, 26 December 2026.
 
+**31 December 2026: Adil removed the topic tabs and the interests.** What this plan says about them below and above is history.
+
 ## Now: summaries on the phone
 
 Written 29 December 2026. Merged into `main` on 30 December 2026, so Adil can test everything. Still hidden in the store version. The rules for them are in `docs/DESIGN.md`, "Summaries on your phone".

@@ -3,12 +3,9 @@ package com.adil.almanac.ui
 import almanac.shared.generated.resources.Res
 import almanac.shared.generated.resources.alerts
 import almanac.shared.generated.resources.alerts_note
-import almanac.shared.generated.resources.and_more
 import almanac.shared.generated.resources.back
 import almanac.shared.generated.resources.how_note
 import almanac.shared.generated.resources.how_title
-import almanac.shared.generated.resources.interests
-import almanac.shared.generated.resources.none_yet
 import almanac.shared.generated.resources.privacy_note
 import almanac.shared.generated.resources.privacy_policy
 import almanac.shared.generated.resources.settings
@@ -58,7 +55,6 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.adil.almanac.data.Settings
-import com.adil.almanac.data.inPickerOrder
 import com.adil.almanac.model.ModelState
 import org.jetbrains.compose.resources.stringResource
 
@@ -72,7 +68,6 @@ fun SettingsScreen(
     onVersion: (() -> Unit)?,
     onAlerts: (Boolean) -> Unit,
     onCount: (Int) -> Unit,
-    onInterests: () -> Unit,
     models: ModelState?,
     onModels: () -> Unit,
     onHow: () -> Unit,
@@ -136,8 +131,6 @@ fun SettingsScreen(
                 }
                 StoriesSlider(count, { count = it }, onCount, Modifier.padding(bottom = 14.dp))
                 Line()
-                Way(stringResource(Res.string.interests), summary(settings.interests), onInterests)
-                Line()
                 if (models != null) {
                     val note = when {
                         models.coming != null -> Res.string.summaries_coming
@@ -179,17 +172,6 @@ fun SettingsScreen(
                 )
             }
         }
-    }
-}
-
-@Composable
-private fun summary(interests: Set<String>): String {
-    val names = inPickerOrder(interests)
-    val first = names.take(3).joinToString(", ")
-    return when {
-        names.isEmpty() -> stringResource(Res.string.none_yet)
-        names.size > 3 -> stringResource(Res.string.and_more, first, names.size - 3)
-        else -> first
     }
 }
 

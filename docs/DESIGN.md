@@ -43,7 +43,6 @@ Screens are drawn at 412 x 915. Cards have 22 corner radius. Touch areas are at 
 All movement uses 420 ms with easing `cubic-bezier(0.2, 0.8, 0.2, 1)`.
 
 - **Open a story:** the card's bounds grow to fill the screen, corners go from 22 to 0, and grey fades to black. The story fades in during the last 70% and rises 24. The list behind shrinks to 96% and dims to 40%. Closing reverses it.
-- **Switch topic:** the highlight slides to the new topic. Stories that don't match collapse, and the rest glide up.
 - **Open a summary:** the row expands. Only one is open at a time.
 - **Player bar:** slides up from the bottom.
 - **Card and story crossfade:** while opening, the story layer fades in over the card within 100 ms. While closing, it fades out over the last 45%, so the card is never empty.
@@ -82,7 +81,7 @@ The screens know only the interface `model/Summaries.kt`. `AndroidSummaries` doe
 - The player bar has a line to drag, buttons for 10 seconds back and forward, and the time. (Adil, 27 December 2026.)
 - Settings has a "How Almanac works" page, "Many in, a few out": four levels of lines (Collected, Chosen, In the publisher's words, On your phone) go from 44 grey to 4 gold, each drawn when it comes into view. Then a gold card about mistakes, a short "Under the hood", who makes it and two links. It says only what the backend really does: since 29 December 2026 AI sorts the stories and writes nothing. (Adil, 28 December 2026.)
 - The first full story says once that stories can be swiped, on a light card. The page leans over and back to show it. (Adil, 28 December 2026.)
-- The gold play button plays the chosen topic in order, starting from the top.
+- The gold play button plays the stories in order, starting from the top.
 - The first story's summary is open when the app starts.
 - A closed card shows only its rank and headline. The source and age appear when it opens. (Adil, 27 December 2026. The pictures in `screens/` are older.)
 - The onboarding steps have a title and no text under it. (Adil, 27 December 2026.)
@@ -90,7 +89,7 @@ The screens know only the interface `model/Summaries.kt`. `AndroidSummaries` doe
 - Tapping an alert opens its story. Closing the story shows Today.
 - The last onboarding step asks politely first. Android's own permission box appears only after "Yes, let me know".
 - "Add the widget" uses Android's pin widget request. Some launchers don't support it, so then skip that step.
-- Onboarding has no interests step. Interests are chosen in Settings, and the app opens on All. (Adil, 27 December 2026.)
+- **There are no topic tabs.** Today is one list. Without For you, interests did nothing, so they are gone from Settings and onboarding too. `ui/Picker.kt` and `data/Interests.kt` are kept for later. (Adil, 31 December 2026.)
 - If alerts are turned on in Settings but blocked in Android, send the person to Android's notification settings.
 
 ### Logo
