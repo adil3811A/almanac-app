@@ -3,11 +3,16 @@ package com.adil.almanac.audio
 import androidx.compose.runtime.Immutable
 import kotlinx.coroutines.flow.StateFlow
 
-/** One story to listen to. */
+/**
+ * One story to listen to.
+ *
+ * @param pieces what the voice says, in order.
+ * @param whole the whole article, not only the short version.
+ */
 @Immutable
-data class Track(val id: Long, val title: String, val source: String, val url: String)
+data class Track(val id: Long, val title: String, val source: String, val pieces: List<String>, val whole: Boolean)
 
-/** @param failed its audio couldn't be loaded. Playing again tries once more. */
+/** @param failed the voice couldn't read it. Playing again tries once more. */
 @Immutable
 data class NowPlaying(val track: Track, val playing: Boolean, val failed: Boolean = false)
 
@@ -21,7 +26,7 @@ data class Heard(val at: Long = 0, val length: Long = 0) {
     fun jumpedTo(to: Long) = copy(at = to.coerceIn(0, maxOf(0, length - 500)))
 }
 
-/** Reads stories aloud, also while the app is closed. Each platform brings its own player. */
+/** Reads stories aloud with the phone's own voice, also while the app is closed. Each platform brings its own player. */
 interface Listening {
     /** Null when nothing is on. */
     val now: StateFlow<NowPlaying?>

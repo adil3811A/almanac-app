@@ -93,6 +93,9 @@ interface Summaries {
 
     fun summarise(article: Article)
 
+    /** The summaries there are, by story. Empty without a model, as stories don't show them then either. */
+    suspend fun written(): Map<Long, String>
+
     /** The reader says that this summary is wrong or harmful. */
     fun report(story: Long)
 }

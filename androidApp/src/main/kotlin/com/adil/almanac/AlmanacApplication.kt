@@ -4,6 +4,7 @@ import android.app.Application
 import android.os.Build
 import com.adil.almanac.alerts.followAlerts
 import com.adil.almanac.audio.AndroidListening
+import com.adil.almanac.audio.canListen
 import com.adil.almanac.data.EditionRepository
 import com.adil.almanac.data.RepositorySource
 import com.adil.almanac.data.SETTINGS_FILE
@@ -22,7 +23,8 @@ class AlmanacApplication : Application(), RepositorySource {
 
     override val repository: EditionRepository by lazy { storage.repository }
 
-    val listening by lazy { AndroidListening(this) }
+    /** Null on a phone without a voice. */
+    val listening by lazy { if (canListen(this)) AndroidListening(this) else null }
 
     /** Not in the store version until Adil says so. Null hides everything about summaries. */
     val summaries by lazy {

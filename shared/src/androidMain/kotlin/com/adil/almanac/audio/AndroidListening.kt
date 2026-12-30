@@ -41,6 +41,7 @@ class AndroidListening(private val context: Context) : Listening {
         val start = tracks.indexOfFirst { it.id == from }
         if (start < 0) return
         this.tracks = tracks.associateBy { it.id.toString() }
+        Scripts.pieces = tracks.associate { it.id.toString() to it.pieces }
         // The bar comes up at once, before the first sound has loaded.
         state.value = NowPlaying(tracks[start], playing = true)
         val items = tracks.mapIndexed { i, track -> item(track, i + 1, tracks.size) }
@@ -71,11 +72,11 @@ class AndroidListening(private val context: Context) : Listening {
 
     private fun item(track: Track, place: Int, count: Int) = MediaItem.Builder()
         .setMediaId(track.id.toString())
-        .setUri(track.url)
+        .setUri("voice:${track.id}")
         .setMediaMetadata(
             MediaMetadata.Builder()
                 .setTitle(track.title)
-                .setArtist(context.getString(R.string.listening_place, place, count))
+                .setArtist(if (count == 1) track.source else context.getString(R.string.listening_place, place, count))
                 .build(),
         )
         .build()

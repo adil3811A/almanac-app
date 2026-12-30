@@ -25,6 +25,7 @@ private val saving = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 @OptIn(UnstableApi::class)
 class ListeningService : MediaSessionService() {
     private var session: MediaSession? = null
+    private var voice: Voice? = null
 
     override fun onCreate() {
         super.onCreate()
@@ -32,11 +33,13 @@ class ListeningService : MediaSessionService() {
             .setUsage(C.USAGE_MEDIA)
             .setContentType(C.AUDIO_CONTENT_TYPE_SPEECH)
             .build()
+        val voice = Voice(applicationContext).also { voice = it }
         val player = ExoPlayer.Builder(this)
+            .setMediaSourceFactory(VoiceSources(voice))
             // Pauses for calls and other apps, and when headphones are pulled out.
             .setAudioAttributes(speech, true)
             .setHandleAudioBecomingNoisy(true)
-            .setWakeMode(C.WAKE_MODE_NETWORK)
+            .setWakeMode(C.WAKE_MODE_LOCAL)
             .build()
         player.addListener(Heard(player))
         val open = checkNotNull(packageManager.getLaunchIntentForPackage(packageName))
@@ -65,13 +68,15 @@ class ListeningService : MediaSessionService() {
             release()
         }
         session = null
+        voice?.close()
         super.onDestroy()
     }
 
     /** A story heard to its end counts as read. A skipped one doesn't. */
     private inner class Heard(private val player: Player) : Player.Listener {
         override fun onPositionDiscontinuity(old: Player.PositionInfo, new: Player.PositionInfo, reason: Int) {
-            if (reason == Player.DISCONTINUITY_REASON_AUTO_TRANSITION) save(old.mediaItem?.mediaId)
+            // A story is many pieces. Only the step to the next story counts.
+            if (reason == Player.DISCONTINUITY_REASON_AUTO_TRANSITION && old.mediaItemIndex != new.mediaItemIndex) save(old.mediaItem?.mediaId)
         }
 
         override fun onPlaybackStateChanged(state: Int) {

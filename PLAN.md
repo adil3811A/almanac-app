@@ -200,7 +200,7 @@ Written 29 December 2026. Merged into `main` on 30 December 2026, so Adil can te
 **Still to do**
 
 - [ ] **Test on Adil's phone:** a real download, an import, a summary. Then speed, memory and dropped frames.
-- [ ] **The phone's voice** for listening.
+- [x] **The phone's voice** for listening. Built on 31 December, not yet heard on Adil's phone. Each story is made in short pieces, a little ahead of the player, so it starts quickly and the lock screen controls stay. Sound files stay under about 120 MB.
 - [ ] **The small, fast build (`trial`) with a real summary.** It renames code, and the AI library is called from native code. The rule for it is in `proguard-rules.pro` but untested.
 - [ ] **Turn it on for the store** in `AlmanacApplication.summaries`, when Adil says so.
 

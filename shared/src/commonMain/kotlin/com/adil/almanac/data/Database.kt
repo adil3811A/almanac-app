@@ -55,6 +55,9 @@ interface SummaryDao {
     @Query("SELECT * FROM summaries WHERE storyId = :story")
     suspend fun find(story: Long): SummaryRow?
 
+    @Query("SELECT * FROM summaries")
+    suspend fun all(): List<SummaryRow>
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insert(row: SummaryRow)
 

@@ -78,6 +78,7 @@ fun TodayScreen(
     onSettings: () -> Unit,
     onRetry: () -> Unit,
     listening: Listening? = null,
+    onListen: (List<StoryItem>) -> Unit = {},
     now: NowPlaying? = null,
     tour: Tour? = null,
 ) {
@@ -102,7 +103,7 @@ fun TodayScreen(
         when (state) {
             TodayState.Loading -> Unit
             TodayState.Unreachable -> Unreachable(onRetry)
-            is TodayState.Ready -> Edition(state, stage, forYou, onPrepare, onSettings, listening, now, tour)
+            is TodayState.Ready -> Edition(state, stage, forYou, onPrepare, onSettings, listening, onListen, now, tour)
         }
     }
 }
@@ -115,6 +116,7 @@ private fun Edition(
     onPrepare: (StoryItem) -> Unit,
     onSettings: () -> Unit,
     listening: Listening?,
+    onListen: (List<StoryItem>) -> Unit,
     now: NowPlaying?,
     tour: Tour?,
 ) {
@@ -186,10 +188,9 @@ private fun Edition(
                 GlyphButton(
                     Glyph.Settings, stringResource(Res.string.settings), onSettings, color = AlmanacColors.Soft,
                 )
-                val tracks = remember(shown) { shown.tracks() }
-                if (listening != null && (now != null || tracks.isNotEmpty())) {
+                if (listening != null && (now != null || shown.isNotEmpty())) {
                     PlayToday(now, Modifier.padding(start = 4.dp, end = 8.dp).spot(tour, Spot.Play)) {
-                        if (now != null) listening.toggle() else listening.play(tracks, tracks.first().id)
+                        if (now != null) listening.toggle() else onListen(shown)
                     }
                 }
             }

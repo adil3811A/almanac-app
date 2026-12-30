@@ -29,6 +29,14 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.adil.almanac.audio.Listening
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.Dispatchers
+import com.adil.almanac.ui.StoryItem
+import com.adil.almanac.audio.inShort
+import com.adil.almanac.audio.inFull
+import com.adil.almanac.audio.Track
 import com.adil.almanac.data.EditionRepository
 import com.adil.almanac.data.Settings
 import com.adil.almanac.data.SettingsStore
@@ -194,6 +202,16 @@ private fun Reader(
     val touring = tour != null && entered && asked == null && !stage.isOpen &&
         state is TodayState.Ready && state.stories.isNotEmpty()
 
+    // Getting the words takes a moment. A second tap takes the place of the first.
+    var asking by remember { mutableStateOf<Job?>(null) }
+    fun read(tracks: suspend () -> List<Track>) {
+        asking?.cancel()
+        asking = scope.launch {
+            val words = withContext(Dispatchers.Default) { tracks() }.filter { it.pieces.isNotEmpty() }
+            if (words.isNotEmpty()) listening?.play(words, words.first().id)
+        }
+    }
+
     // TalkBack must not reach the screens underneath.
     fun hiddenWhen(covered: Boolean) = if (covered) Modifier.clearAndSetSemantics {} else Modifier
 
@@ -206,12 +224,19 @@ private fun Reader(
             onSettings = { settingsOpen = true },
             onRetry = today::refresh,
             listening = listening,
+            onListen = { stories ->
+                read {
+                    val written = summaries?.written().orEmpty()
+                    stories.map { it.short(written[it.id]) }
+                }
+            },
             now = now,
             tour = tour,
         )
     }
     StoryOverlay(
-        stage, today::body, today::prepare, listening, now, summaries,
+        stage, today::body, today::prepare, listening,
+        onListen = { story -> read { listOf(story.whole(today.article(story))) } }, now, summaries,
         onSwiped = if (settings.swiped) null else ({ choices.change { it.copy(swiped = true) } }),
     )
     if (listening != null) {
@@ -253,3 +278,8 @@ private fun Reader(
     }
     if (tour != null && touring) TourOverlay(tour) { choices.change { it.copy(toured = true) } }
 }
+
+/** With the AI's summary, if there is one, instead of the publisher's short text. */
+private fun StoryItem.short(summary: String?) = Track(id, title, source, inShort(title, summary ?: text), whole = false)
+
+private fun StoryItem.whole(article: List<String>) = Track(id, title, source, inFull(title, text, article), whole = true)

@@ -411,6 +411,9 @@ class AndroidSummaries(
         }
     }
 
+    override suspend fun written(): Map<Long, String> =
+        if (state.value.inUse == null) emptyMap() else saved.all().associate { it.storyId to it.text }
+
     override fun report(story: Long) {
         val text = (of(story).value as? Summary.Written)?.text ?: return
         val mail = Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:$REPORTS"))

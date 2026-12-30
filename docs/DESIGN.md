@@ -82,7 +82,8 @@ The screens know only the interface `model/Summaries.kt`. `AndroidSummaries` doe
 - The player bar has a line to drag, buttons for 10 seconds back and forward, and the time. (Adil, 27 December 2026.)
 - Settings has a "How Almanac works" page, "Many in, a few out": four levels of lines (Collected, Chosen, In the publisher's words, On your phone) go from 44 grey to 4 gold, each drawn when it comes into view. Then a gold card about mistakes, a short "Under the hood", who makes it and two links. It says only what the backend really does: since 29 December 2026 AI sorts the stories and writes nothing. (Adil, 28 December 2026.)
 - The first full story says once that stories can be swiped, on a light card. The page leans over and back to show it. (Adil, 28 December 2026.)
-- The gold play button plays the chosen topic in order, starting from the top.
+- The gold play button plays the chosen topic in order, starting from the top: each headline with its short text, or with the AI's summary if there is one. **Listen** in a story reads that whole article and then stops. (Adil, 31 December 2026.)
+- The voice is the phone's own, chosen by Adil over a separate AI voice model. Without one on the phone, the play buttons are hidden. Code and links aren't read, and neither are other alphabets. Code: `audio/Reading.kt` (the words), `audio/Voice.kt` (the sound).
 - The first story's summary is open when the app starts.
 - A closed card shows only its rank and headline. The source and age appear when it opens. (Adil, 27 December 2026. The pictures in `screens/` are older.)
 - The onboarding steps have a title and no text under it. (Adil, 27 December 2026.)

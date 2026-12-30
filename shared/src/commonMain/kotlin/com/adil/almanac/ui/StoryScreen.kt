@@ -98,12 +98,13 @@ fun StoryOverlay(
     body: (Long) -> List<String>?,
     onPrepare: (StoryItem) -> Unit,
     listening: Listening? = null,
+    onListen: (StoryItem) -> Unit = {},
     now: NowPlaying? = null,
     summaries: Summaries? = null,
     onSwiped: (() -> Unit)? = null,
 ) {
     val story = stage.story ?: return
-    key(stage.visit) { Story(stage, story, body, onPrepare, listening, now, summaries, onSwiped) }
+    key(stage.visit) { Story(stage, story, body, onPrepare, listening, onListen, now, summaries, onSwiped) }
 }
 
 /** Where the headline rests inside one full story, for the way back to its card. */
@@ -120,6 +121,7 @@ private fun Story(
     body: (Long) -> List<String>?,
     onPrepare: (StoryItem) -> Unit,
     listening: Listening?,
+    onListen: (StoryItem) -> Unit,
     now: NowPlaying?,
     summaries: Summaries?,
     onSwiped: (() -> Unit)?,
@@ -234,11 +236,10 @@ private fun Story(
                     Glyph.Down, stringResource(Res.string.close_story), close,
                     size = 20.dp, fill = AlmanacColors.Card,
                 )
-                if (listening != null && story.audioUrl != null) {
-                    val on = now?.track?.id == story.id
+                if (listening != null) {
+                    val on = now?.track?.id == story.id && now.track.whole
                     Listen(on && now?.playing == true, Modifier.align(Alignment.CenterEnd)) {
-                        // Carries on with the stories after this one.
-                        if (on) listening.toggle() else listening.play(pages.tracks(), story.id)
+                        if (on) listening.toggle() else onListen(story)
                     }
                 }
             }
