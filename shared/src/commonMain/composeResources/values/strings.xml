@@ -2,10 +2,18 @@
 <resources>
     <string name="read_count">%1$d of %2$d read</string>
     <string name="stories_slider">Move through the stories</string>
+    <string name="topic_all">All</string>
+    <string name="topic_models">Models</string>
+    <string name="topic_tools">Tools</string>
+    <string name="topic_research">Research</string>
+    <string name="topic_benchmarks">Benchmarks</string>
     <string name="step_of">Step %1$d of %2$d</string>
     <string name="full_story">Open story</string>
+    <string name="quiet_topic">Nothing here today. The big stories are still under All.</string>
     <string name="cant_load">We can’t reach Almanac right now.</string>
     <string name="try_again">Try again</string>
+    <string name="topic_for_you">For you</string>
+    <string name="quiet_for_you">Nothing in your interests today. The big stories are still under All.</string>
     <string name="caught_up">You’re all caught up</string>
     <string name="next_edition">The next edition arrives tomorrow morning.</string>
     <string name="close_story">Close story</string>
@@ -28,7 +36,10 @@
     <string name="alerts">Breaking news alerts</string>
     <string name="alerts_note">One a day at most, never at night</string>
     <string name="stories_a_day">Stories a day</string>
-    <string name="privacy_note">No account needed. What you read stays on this phone.</string>
+    <string name="interests">Interests</string>
+    <string name="none_yet">None yet</string>
+    <string name="and_more">%1$s and %2$d more</string>
+    <string name="privacy_note">No account needed. Your interests and what you read stay on this phone.</string>
     <string name="privacy_policy">Privacy policy</string>
     <string name="version">Version %1$s</string>
     <string name="show_stats">Show or hide speed and memory</string>
@@ -74,7 +85,7 @@
     <string name="how_words">In the publisher’s words</string>
     <string name="how_words_text">Your phone gets each article from its publisher as you read. AI rewrites nothing.</string>
     <string name="how_phone">On your phone</string>
-    <string name="how_phone_text">The list and the articles you open are saved, so you can read them offline. Your reading progress stays here.</string>
+    <string name="how_phone_text">The list and the articles you open are saved, so you can read them offline. What you read and your interests stay here.</string>
     <string name="how_mistakes">AI only helps with sorting, but it can make mistakes, and so can a source. Every story links to its original, so you can check.</string>
     <string name="maker_text">Made by Adil Ansari, a Flutter and Android developer.</string>
     <string name="maker_link">Adil on GitHub</string>

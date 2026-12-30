@@ -10,7 +10,7 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 
 class StoryStageTest {
-    private val stories = listOf(1L, 5L, 8L).map { StoryItem(it, it.toInt(), "Title $it", "", "", "", "", false, "") }
+    private val stories = listOf(1L, 5L, 8L).map { StoryItem(it, it.toInt(), "Title $it", "", "", "", "", false, "", false) }
     private val read = mutableListOf<Long>()
 
     private fun TestScope.reading(id: Long) = StoryStage(this, read::add).apply {

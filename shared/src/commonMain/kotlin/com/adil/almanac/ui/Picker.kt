@@ -60,7 +60,7 @@ import org.jetbrains.compose.resources.stringResource
 /** Companies shown before "See all". */
 private const val FEW = 6
 
-/** Choosing interests. Not in the app while there is no For you tab (31 December 2026). Kept for later. The caller leaves room above it for its own back button. */
+/** Choosing interests. The caller leaves room above it for its own back button. */
 @Composable
 fun Picker(picked: Set<String>, onToggle: (String) -> Unit, done: String, onDone: () -> Unit, modifier: Modifier = Modifier) {
     var query by rememberSaveable { mutableStateOf("") }

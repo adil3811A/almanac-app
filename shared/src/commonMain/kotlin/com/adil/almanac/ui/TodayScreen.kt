@@ -4,6 +4,8 @@ import almanac.shared.generated.resources.Res
 import almanac.shared.generated.resources.cant_load
 import almanac.shared.generated.resources.listen_today
 import almanac.shared.generated.resources.pause
+import almanac.shared.generated.resources.quiet_for_you
+import almanac.shared.generated.resources.quiet_topic
 import almanac.shared.generated.resources.read_count
 import almanac.shared.generated.resources.resume
 import almanac.shared.generated.resources.settings
@@ -71,6 +73,7 @@ private const val SETTLE_FRAMES = 4
 fun TodayScreen(
     state: TodayState,
     stage: StoryStage,
+    forYou: Boolean,
     onPrepare: (StoryItem) -> Unit,
     onSettings: () -> Unit,
     onRetry: () -> Unit,
@@ -99,7 +102,7 @@ fun TodayScreen(
         when (state) {
             TodayState.Loading -> Unit
             TodayState.Unreachable -> Unreachable(onRetry)
-            is TodayState.Ready -> Edition(state, stage, onPrepare, onSettings, listening, now, tour)
+            is TodayState.Ready -> Edition(state, stage, forYou, onPrepare, onSettings, listening, now, tour)
         }
     }
 }
@@ -108,19 +111,24 @@ fun TodayScreen(
 private fun Edition(
     state: TodayState.Ready,
     stage: StoryStage,
+    forYou: Boolean,
     onPrepare: (StoryItem) -> Unit,
     onSettings: () -> Unit,
     listening: Listening?,
     now: NowPlaying?,
     tour: Tour?,
 ) {
+    var picked by rememberSaveable { mutableStateOf(Topic.All) }
+    // Without interests there is no For you.
+    val topic = if (picked == Topic.ForYou && !forYou) Topic.All else picked
+    val topics = remember(forYou) { Topic.entries.filter { it != Topic.ForYou || forYou } }
     var openId by rememberSaveable { mutableLongStateOf(NOT_CHOSEN) }
-    // Counts the times another card opened by itself. Meanwhile, rows glide to their new places.
+    // Counts topic changes. While one is running, rows glide to their new places.
     var change by remember { mutableStateOf(0) }
     var glide by remember { mutableStateOf(false) }
     val list = rememberLazyListState()
 
-    val shown = state.stories
+    val shown = remember(state.stories, topic) { state.stories.filter(topic::has) }
     val read = remember(state.stories) { state.stories.map { it.read } }
     // Until the reader chooses, the first story is open.
     val open = if (openId == NOT_CHOSEN) shown.firstOrNull()?.id else openId
@@ -129,7 +137,8 @@ private fun Edition(
 
     val scope = rememberCoroutineScope()
     val scrubber = remember(list) { Scrubber(list, scope) }
-    val lines = remember(shown.size) { shown.indices.toList() }
+    // The line of each shown story.
+    val lines = remember(state.stories, topic) { state.stories.indices.filter { topic.has(state.stories[it]) } }
 
     // A finger on the list always wins over the slider.
     LaunchedEffect(list, scrubber) {
@@ -187,7 +196,7 @@ private fun Edition(
         }
         // Stays at the top, so the lines never slide away from under the finger.
         stickyHeader(key = "pinned", contentType = "pinned") {
-            Column(Modifier.onPlaced { stage.pinned = it }.background(AlmanacColors.Background).padding(bottom = 8.dp)) {
+            Column(Modifier.onPlaced { stage.pinned = it }.background(AlmanacColors.Background)) {
                 Column(Modifier.spot(tour, Spot.Lines)) {
                     ProgressLines(
                         read = read,
@@ -198,6 +207,17 @@ private fun Edition(
                     )
                     Caption(read, shown, scrubber)
                 }
+                TopicBar(topics, topic, onSelect = { chosen ->
+                    if (chosen != topic) {
+                        scrubber.letGo()
+                        picked = chosen
+                        openId = NOT_CHOSEN
+                        glide = true
+                        change++
+                        // Further down the list, start the new topic from its first story.
+                        if (list.firstVisibleItemIndex >= PINNED_INDEX) list.requestScrollToItem(PINNED_INDEX)
+                    }
+                })
             }
         }
         items(shown, key = { it.id }, contentType = { "story" }) { story ->
@@ -216,7 +236,17 @@ private fun Edition(
                 ),
             )
         }
-        if (read.isNotEmpty() && read.all { it }) {
+        if (shown.isEmpty()) {
+            item(key = "quiet", contentType = "quiet") {
+                BasicText(
+                    stringResource(if (topic == Topic.ForYou) Res.string.quiet_for_you else Res.string.quiet_topic),
+                    Modifier.animateItem(almanacTween(), null, null).padding(horizontal = 20.dp, vertical = 28.dp),
+                    style = type.headline,
+                    color = { AlmanacColors.Summary },
+                )
+            }
+        }
+        if (topic == Topic.All && read.isNotEmpty() && read.all { it }) {
             item(key = "end", contentType = "end") {
                 AllCaughtUp(read.size, Modifier.animateItem(almanacTween(), null, null))
             }
@@ -224,7 +254,7 @@ private fun Edition(
     }
 }
 
-/** Plays today's stories from the top. While something is on, it pauses and resumes that. */
+/** Plays the chosen topic from the top. While something is on, it pauses and resumes that. */
 @Composable
 private fun PlayToday(now: NowPlaying?, modifier: Modifier, onClick: () -> Unit) {
     val label = when {
