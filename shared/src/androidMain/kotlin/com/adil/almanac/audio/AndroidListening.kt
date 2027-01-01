@@ -7,6 +7,7 @@ import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import androidx.media3.common.Player
+import androidx.media3.common.Timeline
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
 import com.adil.almanac.shared.R
@@ -17,6 +18,7 @@ import kotlinx.coroutines.flow.StateFlow
 class AndroidListening(private val context: Context) : Listening {
     private val state = MutableStateFlow<NowPlaying?>(null)
     override val now: StateFlow<NowPlaying?> = state
+    override val piece = MutableStateFlow(0)
 
     private var controller: MediaController? = null
     private var connecting = false
@@ -41,8 +43,9 @@ class AndroidListening(private val context: Context) : Listening {
         val start = tracks.indexOfFirst { it.id == from }
         if (start < 0) return
         this.tracks = tracks.associateBy { it.id.toString() }
-        Scripts.pieces = tracks.associate { it.id.toString() to it.pieces }
+        Scripts.pieces = tracks.associate { it.id.toString() to it.pieces.map(Piece::words) }
         // The bar comes up at once, before the first sound has loaded.
+        piece.value = 0
         state.value = NowPlaying(tracks[start], playing = true)
         val items = tracks.mapIndexed { i, track -> item(track, i + 1, tracks.size) }
         connected {
@@ -104,8 +107,15 @@ class AndroidListening(private val context: Context) : Listening {
     }
 
     private inner class Changes(private val player: Player) : Player.Listener {
+        private val window = Timeline.Window()
+
         override fun onEvents(player: Player, events: Player.Events) {
             val track = this.player.currentMediaItem?.let { tracks[it.mediaId] }
+            // Each piece is a period of its own within the story.
+            val line = player.currentTimeline
+            piece.value = if (line.isEmpty) 0 else {
+                (player.currentPeriodIndex - line.getWindow(player.currentMediaItemIndex, window).firstPeriodIndex).coerceAtLeast(0)
+            }
             state.value = track?.let {
                 val failed = player.playerError != null
                 NowPlaying(it, playing = player.playWhenReady && !failed, failed = failed)

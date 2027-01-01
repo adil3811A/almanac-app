@@ -10,7 +10,7 @@ import kotlinx.coroutines.flow.StateFlow
  * @param whole the whole article, not only the short version.
  */
 @Immutable
-data class Track(val id: Long, val title: String, val source: String, val pieces: List<String>, val whole: Boolean)
+data class Track(val id: Long, val title: String, val source: String, val pieces: List<Piece>, val whole: Boolean)
 
 /** @param failed the voice couldn't read it. Playing again tries once more. */
 @Immutable
@@ -30,6 +30,9 @@ data class Heard(val at: Long = 0, val length: Long = 0) {
 interface Listening {
     /** Null when nothing is on. */
     val now: StateFlow<NowPlaying?>
+
+    /** Which of the track's pieces is being said. Apart from [now], so only what follows the voice sees it change. */
+    val piece: StateFlow<Int>
 
     fun heard(): Heard
 

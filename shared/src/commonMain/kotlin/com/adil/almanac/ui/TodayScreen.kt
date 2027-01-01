@@ -165,6 +165,20 @@ private fun Edition(
         }
     }
 
+    // The list glides along when the voice goes on to the next story. Not if the reader has scrolled away.
+    val heard = now?.track?.takeIf { !it.whole }?.id ?: NONE
+    var followed by rememberSaveable { mutableLongStateOf(NONE) }
+    LaunchedEffect(heard) {
+        val before = followed
+        if (heard == before) return@LaunchedEffect
+        followed = heard
+        val place = shown.indexOfFirst { it.id == heard }
+        if (place < 0 || stage.isOpen || scrubber.held || list.isScrollInProgress) return@LaunchedEffect
+        if (before != NONE && list.layoutInfo.visibleItemsInfo.none { it.key == before }) return@LaunchedEffect
+        scrubber.moveTo(place.toFloat())
+        openId = shown[scrubber.release()].id
+    }
+
     LaunchedEffect(change) {
         if (change > 0) {
             delay(AlmanacMs + 60L)

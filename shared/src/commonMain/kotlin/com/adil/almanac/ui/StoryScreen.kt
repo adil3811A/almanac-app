@@ -78,6 +78,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.adil.almanac.audio.Listening
 import com.adil.almanac.audio.NowPlaying
+import com.adil.almanac.audio.Track
 import com.adil.almanac.data.HEADING
 import com.adil.almanac.data.without
 import com.adil.almanac.model.Summaries
@@ -221,7 +222,7 @@ private fun Story(
             ) { page ->
                 val item = pages[page]
                 LaunchedEffect(item.id) { onPrepare(item) }
-                Page(stage, item, body(item.id), headlines.getValue(item.id), top, if (now != null) PlayerBarSpace else 0.dp, pictures, expand, summaries)
+                Page(stage, item, body(item.id), listening, now?.track?.takeIf { it.whole && it.id == item.id }, headlines.getValue(item.id), top, if (now != null) PlayerBarSpace else 0.dp, pictures, expand, summaries)
             }
 
             Box(
@@ -273,24 +274,34 @@ private fun Story(
 
 @Composable
 private fun Page(
-    stage: StoryStage, story: StoryItem, body: List<String>?, headline: Headline, top: Dp, below: Dp,
+    stage: StoryStage, story: StoryItem, body: List<String>?, listening: Listening?, track: Track?, headline: Headline, top: Dp, below: Dp,
     pictures: PictureStage, onPicture: (Picture, LayoutCoordinates) -> Unit,
     summaries: Summaries?,
 ) {
     val scroll = rememberScrollState()
     SideEffect { headline.scroll = scroll }
+    val article = remember(body, story.text) { body?.without(story.text) }
+    val line = rememberVoiceLine(track, listening, stage, scroll, body?.size ?: 0, article?.size ?: 0)
+    val summary = rememberSummary(story, summaries)
     Column(Modifier.fillMaxSize().verticalScroll(scroll)) {
         var column by remember { mutableStateOf<LayoutCoordinates?>(null) }
         Column(
             Modifier
-                .onPlaced { column = it }
+                .onPlaced {
+                    column = it
+                    line.page = it
+                }
+                .voiceLine(line) { summary?.showing == true }
                 .padding(start = 24.dp, end = 24.dp, top = top + 76.dp)
                 .padding(bottom = 40.dp + below + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()),
         ) {
             BasicText(
                 story.title,
                 Modifier
-                    .onPlaced { title -> column?.let { headline.at = it.localPositionOf(title, Offset.Zero) } }
+                    .onPlaced { title ->
+                        column?.let { headline.at = it.localPositionOf(title, Offset.Zero) }
+                        line.placed(TITLE, title)
+                    }
                     // On the way, the flying words stand in for it.
                     .graphicsLayer { alpha = if (stage.hasCard && stage.progress.value < 1f) 0f else 1f }
                     .semantics { heading() },
@@ -298,17 +309,17 @@ private fun Page(
                 onTextLayout = { headline.text = it },
             )
             Column(Modifier.arrives(stage)) {
-                val summary = rememberSummary(story, summaries)
                 if (summary == null) BasicText(
                     story.meta, Modifier.padding(top = 16.dp), style = type.label, color = { AlmanacColors.Small },
                 ) else SummaryRow(story.meta, summary)
                 if (story.hasPicture) StoryPicture(stage, story, pictures, onPicture, Modifier.padding(top = 24.dp))
-                val article = remember(body, story.text) { body?.without(story.text) }
                 val original = @Composable {
                     Column {
-                        if (story.text.isNotBlank()) BasicText(story.text, Modifier.padding(top = 28.dp), style = type.opening)
+                        if (story.text.isNotBlank()) BasicText(
+                            story.text, Modifier.padding(top = 28.dp).onPlaced { line.placed(OPENING, it) }, style = type.opening,
+                        )
                         // The summary's own line already says so.
-                        if (summary?.now != Summary.Blocked || !article.isNullOrEmpty()) Body(stage, article)
+                        if (summary?.now != Summary.Blocked || !article.isNullOrEmpty()) Body(stage, article, line)
                     }
                 }
                 if (summary != null) SummaryText(summary, original) else original()
@@ -386,7 +397,7 @@ private const val FIRST_PARAGRAPHS = 5
 private const val PARAGRAPHS_A_FRAME = 2
 
 @Composable
-private fun Body(stage: StoryStage, body: List<String>?) {
+private fun Body(stage: StoryStage, body: List<String>?, line: VoiceLine) {
     // Text that arrives during the movement waits for its end, then fades in.
     var shown by remember { mutableStateOf(body) }
     val fade = remember { Animatable(if (body != null) 1f else 0f) }
@@ -419,14 +430,15 @@ private fun Body(stage: StoryStage, body: List<String>?) {
     }
     // No line of text lies over another, so each may fade on its own. A page this long needs no layer then.
     Column(Modifier.graphicsLayer { alpha = fade.value; compositingStrategy = CompositingStrategy.ModulateAlpha }) {
-        text.take(laidOut).forEach {
+        text.take(laidOut).forEachIndexed { i, it ->
+            val spot = Modifier.onPlaced { place -> line.placed(i, place) }
             if (it.startsWith(HEADING)) {
                 BasicText(
-                    it.removePrefix(HEADING), Modifier.padding(top = 32.dp).semantics { heading() },
+                    it.removePrefix(HEADING), Modifier.padding(top = 32.dp).then(spot).semantics { heading() },
                     style = type.headline, color = { AlmanacColors.Text },
                 )
             } else {
-                BasicText(it, Modifier.padding(top = 20.dp), style = type.body, color = { AlmanacColors.Body })
+                BasicText(it, Modifier.padding(top = 20.dp).then(spot), style = type.body, color = { AlmanacColors.Body })
             }
         }
     }
