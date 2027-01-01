@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
+import android.provider.Settings
 import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
 import androidx.annotation.OptIn
@@ -48,24 +49,27 @@ internal class Voice(private val context: Context) {
 
     /** The spoken [text]. Said before, it is there at once. */
     fun say(text: String): File {
-        val file = folder.resolve("${text.length}-${text.hashCode().toUInt().toString(16)}.wav")
         try {
             one.lockInterruptibly()
         } catch (_: InterruptedException) {
             throw InterruptedIOException()
         }
         try {
-            if (file.exists()) {
-                file.setLastModified(System.currentTimeMillis())
-                return file
-            }
             folder.mkdirs()
+            var file = folder
             val part = folder.resolve("part")
             val id = "${number++}"
             val done = CompletableFuture<Boolean>()
             waiting[id] = done
             try {
                 val tts = engine().get(15, TimeUnit.SECONDS)
+                // Another voice says it again.
+                val voice = runCatching { tts.voice?.name }.getOrNull().orEmpty()
+                file = folder.resolve("${text.length}-${"$voice $text".hashCode().toUInt().toString(16)}.wav")
+                if (file.exists()) {
+                    file.setLastModified(System.currentTimeMillis())
+                    return file
+                }
                 if (tts.synthesizeToFile(text, Bundle(), part, id) != TextToSpeech.SUCCESS) throw IOException("The voice refused")
                 if (!done.get(40, TimeUnit.SECONDS) || !part.renameTo(file)) throw IOException("The voice failed")
             } catch (_: InterruptedException) {
@@ -90,7 +94,10 @@ internal class Voice(private val context: Context) {
         if (closed) throw IOException("Closed")
         engine?.let { return it }
         val ready = CompletableFuture<Int>()
-        val tts = TextToSpeech(context) { ready.complete(it) }
+        // Google's voice sounds the most natural. Many phones start with another one, but a choice that
+        // the reader has made in the phone's settings stays.
+        val chosen = Settings.Secure.getString(context.contentResolver, Settings.Secure.TTS_DEFAULT_SYNTH)
+        val tts = TextToSpeech(context, { ready.complete(it) }, if (chosen.isNullOrEmpty()) GOOGLE else chosen)
         return ready.thenApply { status ->
             if (status != TextToSpeech.SUCCESS) throw IOException("No voice")
             // The reader's own choice of voice, if it speaks English.
@@ -138,6 +145,9 @@ internal class Voice(private val context: Context) {
 
     private companion object {
         const val ROOM = 120_000_000L
+
+        /** On a phone without it, Android takes the phone's own. */
+        const val GOOGLE = "com.google.android.tts"
     }
 }
 
