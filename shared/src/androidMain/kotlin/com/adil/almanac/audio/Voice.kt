@@ -7,6 +7,7 @@ import android.os.Bundle
 import android.provider.Settings
 import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
+import android.util.Log
 import androidx.annotation.OptIn
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
@@ -100,12 +101,30 @@ internal class Voice(private val context: Context) {
         val tts = TextToSpeech(context, { ready.complete(it) }, if (chosen.isNullOrEmpty()) GOOGLE else chosen)
         return ready.thenApply { status ->
             if (status != TextToSpeech.SUCCESS) throw IOException("No voice")
-            // The reader's own choice of voice, if it speaks English.
-            val own = runCatching { tts.defaultVoice?.locale?.language }.getOrNull()
-            if (own != Locale.ENGLISH.language && tts.setLanguage(Locale.US) < TextToSpeech.LANG_AVAILABLE) throw IOException("No English voice")
+            choose(tts)
             tts.setOnUtteranceProgressListener(Progress())
             tts
         }.also { engine = it }
+    }
+
+    /**
+     * The phone's language decides the voice, and for some countries that is only a small, unnatural one. So
+     * the app takes an American or British voice that is on the phone, unless the reader has chosen a language
+     * for the voice in the phone's settings.
+     */
+    private fun choose(tts: TextToSpeech) {
+        val english = Locale.ENGLISH.language
+        val own = runCatching { tts.defaultVoice?.locale?.language }.getOrNull()
+        val chosen = Settings.Secure.getString(context.contentResolver, "tts_default_locale")
+        if (own == english && !chosen.isNullOrEmpty()) return
+        val voices = runCatching { tts.voices }.getOrNull().orEmpty().filter {
+            it.locale.language == english && !it.isNetworkConnectionRequired &&
+                TextToSpeech.Engine.KEY_FEATURE_NOT_INSTALLED !in it.features.orEmpty()
+        }
+        Log.i("AlmanacVoice", voices.joinToString { "${it.name} ${it.quality}" })
+        val best = bestVoice(voices.map { Spoke(it.name, it.locale.country, it.quality) })
+        if (best != null && tts.setVoice(voices.first { it.name == best }) == TextToSpeech.SUCCESS) return
+        if (own != english && tts.setLanguage(Locale.US) < TextToSpeech.LANG_AVAILABLE) throw IOException("No English voice")
     }
 
     private inner class Progress : UtteranceProgressListener() {
@@ -149,6 +168,15 @@ internal class Voice(private val context: Context) {
         /** On a phone without it, Android takes the phone's own. */
         const val GOOGLE = "com.google.android.tts"
     }
+}
+
+internal class Spoke(val name: String, val country: String, val quality: Int)
+
+/** The best American voice, or else the best British one. Null leaves the phone's own. */
+internal fun bestVoice(voices: List<Spoke>): String? = listOf("US", "GB").firstNotNullOfOrNull { country ->
+    voices.filter { it.country == country }
+        // A name that ends in "language" stands for whatever the engine likes, often the smallest one.
+        .maxWithOrNull(compareBy({ it.quality }, { !it.name.endsWith("-language") }, { it.name }))?.name
 }
 
 /** What the voice says for each story that is on. The player only gets the story's id. */

@@ -3,6 +3,7 @@ package com.adil.almanac.audio
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class ReadingTest {
@@ -38,5 +39,15 @@ class ReadingTest {
         assertFalse(sayable("if (a[i] != 0) { b += &c[3]; } // 12 == 13"))
         assertTrue(sayable("Prices rose 40% in 2026, to $1,200 a month."))
         assertEquals(listOf("A title", "See  for more."), inShort("A title", "See https://a.com/b?c=1 for more."))
+    }
+
+    @Test
+    fun picksTheBestAmericanVoiceThenABritishOne() {
+        val india = Spoke("en-IN-language", "IN", 500)
+        val britain = Spoke("en-gb-x-gba-local", "GB", 400)
+        val small = Spoke("en-us-x-a-local", "US", 300)
+        assertEquals("en-us-x-b-local", bestVoice(listOf(india, britain, small, Spoke("en-us-x-b-local", "US", 400), Spoke("en-US-language", "US", 400))))
+        assertEquals("en-gb-x-gba-local", bestVoice(listOf(india, britain)))
+        assertNull(bestVoice(listOf(india)))
     }
 }
