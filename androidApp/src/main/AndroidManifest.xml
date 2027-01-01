@@ -112,6 +112,11 @@
             android:exported="false"
             android:name=".model.ModelService"
             android:process=":model" />
+        <!-- The same for the natural voice. -->
+        <service
+            android:exported="false"
+            android:name=".audio.NaturalService"
+            android:process=":voice" />
     </application>
 
 </manifest>

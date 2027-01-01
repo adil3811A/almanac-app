@@ -23,3 +23,7 @@
 # The AI library is called from native code by name, and brings no rules of its own.
 -keep class com.google.ai.edge.litertlm.** { *; }
 -dontwarn com.google.ai.edge.litertlm.**
+
+# The same for the library of the natural voice.
+-keep class com.k2fsa.sherpa.onnx.** { *; }
+-dontwarn com.k2fsa.sherpa.onnx.**

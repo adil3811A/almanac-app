@@ -37,6 +37,27 @@ class ReadingTest {
     }
 
     @Test
+    fun aLongSentenceStaysWholeAndThenBreaksAtAComma() {
+        val whole = "word ".repeat(40).trim() + "."
+        assertEquals(listOf(whole, "The end."), cut("$whole The end."))
+        assertEquals(listOf(whole), cut(whole))
+        val half = "word ".repeat(40).trim()
+        assertEquals(listOf("$half,", half), cut("$half, $half"))
+    }
+
+    @Test
+    fun theSilenceAroundThePieceGoes() {
+        val rate = 1000
+        val sound = FloatArray(2000).apply { fill(0.2f, 500, 1200) }
+        assertEquals(450..1499, spokenPart(sound, rate))
+        assertEquals(0..99, spokenPart(FloatArray(100), rate))
+        val file = java.io.File.createTempFile("voice", ".wav")
+        assertEquals(1050, writeSound(sound, rate, file))
+        assertEquals(44 + 1050 * 2L, file.length())
+        file.delete()
+    }
+
+    @Test
     fun codeLinksAndOtherAlphabetsAreLeftOut() {
         assertFalse(sayable("整理日期 范围 桌面端 静态分析"))
         assertFalse(sayable("if (a[i] != 0) { b += &c[3]; } // 12 == 13"))
@@ -59,9 +80,9 @@ class ReadingTest {
         val long = "This sentence has exactly fifty letters, or nearly so. ".repeat(10).trim()
         // The paragraph of code is skipped, and the ones after it keep their place.
         val pieces = inFull("A title", "", listOf("First words.", "{ [ 1 ] } = ;", long))
-        assertEquals(listOf(0, 1, 3, 3), pieces.map { it.place })
+        assertEquals(listOf(0, 1, 3, 3, 3, 3, 3), pieces.map { it.place })
         assertEquals(listOf(0f, 0f, 0f), pieces.take(3).map { it.share })
-        assertTrue(pieces.last().share in 0.4f..0.6f)
+        assertTrue(pieces.last().share in 0.7f..0.9f)
     }
 
     @Test

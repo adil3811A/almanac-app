@@ -53,6 +53,7 @@ kotlin {
             implementation(project.dependencies.platform(libs.firebase.bom))
             implementation(libs.firebase.messaging)
             implementation(libs.litertlm)
+            implementation("com.k2fsa:sherpa-onnx-static-link-onnxruntime:${libs.versions.sherpa.get()}@aar")
         }
         iosMain.dependencies {
             implementation(libs.ktor.client.darwin)

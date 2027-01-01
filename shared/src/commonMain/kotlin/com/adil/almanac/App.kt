@@ -29,6 +29,7 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.adil.almanac.audio.Listening
+import com.adil.almanac.audio.NaturalVoice
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.Job
@@ -47,6 +48,7 @@ import com.adil.almanac.ui.Glyph
 import com.adil.almanac.ui.GlyphButton
 import com.adil.almanac.ui.HowItWorks
 import com.adil.almanac.ui.ModelScreen
+import com.adil.almanac.ui.VoiceScreen
 import com.adil.almanac.ui.Onboarding
 import com.adil.almanac.ui.Picker
 import com.adil.almanac.ui.PlayerBar
@@ -70,6 +72,7 @@ private const val NO_STORY = -1L
  * @param onVersion a tap on the version name in Settings. Null where it does nothing.
  * @param listening null where stories can't be listened to yet.
  * @param summaries null where they can't be written. Everything about them is then hidden.
+ * @param voice the natural voice, null where it can't be had.
  * @param asked the story tapped on the widget or in an alert, null when there is none.
  * @param onAsked called once that story has been dealt with.
  */
@@ -84,6 +87,7 @@ fun App(
     onAsked: () -> Unit = {},
     listening: Listening? = null,
     summaries: Summaries? = null,
+    voice: NaturalVoice? = null,
 ) = AlmanacTheme {
     val choices = viewModel { SettingsViewModel(store) }
     val today = viewModel { TodayViewModel(repository, choices.settings) }
@@ -94,7 +98,7 @@ fun App(
         onPauseOrDispose { }
     }
     Box(Modifier.fillMaxSize().background(AlmanacColors.Background)) {
-        settings?.let { Screens(it, state, choices, today, addWidget, version, onVersion, asked, onAsked, listening, summaries) }
+        settings?.let { Screens(it, state, choices, today, addWidget, version, onVersion, asked, onAsked, listening, summaries, voice) }
     }
 }
 
@@ -111,6 +115,7 @@ private fun Screens(
     onAsked: () -> Unit,
     listening: Listening?,
     summaries: Summaries?,
+    voice: NaturalVoice?,
 ) {
     // The app rises over the last onboarding step. A returning reader sees it at once.
     val entrance = remember { Animatable(if (settings.onboarded) 1f else 0f) }
@@ -132,7 +137,7 @@ private fun Screens(
                 alpha = entrance.value
                 translationY = (1f - entrance.value) * 32.dp.toPx()
             },
-        ) { Reader(settings, state, choices, today, entered, version, onVersion, asked, onAsked, listening, summaries) }
+        ) { Reader(settings, state, choices, today, entered, version, onVersion, asked, onAsked, listening, summaries, voice) }
     }
 }
 
@@ -149,6 +154,7 @@ private fun Reader(
     onAsked: () -> Unit,
     listening: Listening?,
     summaries: Summaries?,
+    voice: NaturalVoice?,
 ) {
     val scope = rememberCoroutineScope()
     val now = listening?.now?.collectAsStateWithLifecycle()?.value
@@ -157,6 +163,8 @@ private fun Reader(
     var pickerOpen by rememberSaveable { mutableStateOf(false) }
     var howOpen by rememberSaveable { mutableStateOf(false) }
     var modelsOpen by rememberSaveable { mutableStateOf(false) }
+    var voiceOpen by rememberSaveable { mutableStateOf(false) }
+    val spoken = voice?.state?.collectAsStateWithLifecycle()?.value
     val models = summaries?.state?.collectAsStateWithLifecycle()?.value
 
     // A story stays open through a rotation, or when Android has closed the app in the background.
@@ -189,6 +197,7 @@ private fun Reader(
                 pickerOpen = false
                 howOpen = false
                 modelsOpen = false
+                voiceOpen = false
                 settingsOpen = false
                 today.prepare(it)
                 stage.show(it)
@@ -244,8 +253,8 @@ private fun Reader(
             PlayerBar(listening, now, covered = { stage.pictures.progress.value })
         }
     }
-    SlideOver(settingsOpen, onBack = { settingsOpen = false }, covered = pickerOpen || howOpen || modelsOpen) {
-        Box(hiddenWhen(pickerOpen || howOpen || modelsOpen)) {
+    SlideOver(settingsOpen, onBack = { settingsOpen = false }, covered = pickerOpen || howOpen || modelsOpen || voiceOpen) {
+        Box(hiddenWhen(pickerOpen || howOpen || modelsOpen || voiceOpen)) {
             SettingsScreen(
                 settings = settings,
                 version = version,
@@ -255,6 +264,8 @@ private fun Reader(
                 onInterests = { pickerOpen = true },
                 models = models,
                 onModels = { modelsOpen = true },
+                voice = spoken,
+                onVoice = { voiceOpen = true },
                 onHow = { howOpen = true },
                 onBack = { settingsOpen = false },
             )
@@ -275,6 +286,9 @@ private fun Reader(
     SlideOver(howOpen, onBack = { howOpen = false }) { HowItWorks { howOpen = false } }
     if (summaries != null && models != null) {
         SlideOver(modelsOpen, onBack = { modelsOpen = false }) { ModelScreen(summaries, models) { modelsOpen = false } }
+    }
+    if (voice != null && spoken != null) {
+        SlideOver(voiceOpen, onBack = { voiceOpen = false }) { VoiceScreen(voice, spoken) { voiceOpen = false } }
     }
     if (tour != null && touring) TourOverlay(tour) { choices.change { it.copy(toured = true) } }
 }

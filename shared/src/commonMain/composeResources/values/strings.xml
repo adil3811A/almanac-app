@@ -99,6 +99,15 @@
     <string name="summaries_off">Off. Optional</string>
     <string name="summaries_coming">Adding a model</string>
     <string name="summaries_on">On</string>
+    <string name="voice_title">Natural voice</string>
+    <string name="voice_coming">Adding the voice</string>
+    <string name="voice_intro">Optional. An AI voice that sounds more like a person. Without it, your phone’s own voice reads to you.</string>
+    <string name="voice_ready_intro">Almanac now reads to you with this voice. It runs on this phone, also without internet.</string>
+    <string name="voice_download">Download, %1$s</string>
+    <string name="voice_name">Supertonic 3, %1$s</string>
+    <string name="voice_no_space">Your phone doesn’t have enough free space for this voice.</string>
+    <string name="voice_no_work">This voice doesn’t work on your phone.</string>
+    <string name="voice_too_slow">Your phone is too slow for this voice. Its own voice goes on reading.</string>
     <string name="model_intro">Optional. An AI model reads the article and writes two sentences for you. Almanac works fully without it.</string>
     <string name="model_ready_intro">Open a story and tap Summarise. The AI runs on this phone, so it also costs you nothing.</string>
     <string name="model_imported">Imported</string>

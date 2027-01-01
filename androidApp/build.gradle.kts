@@ -50,6 +50,10 @@ android {
         resources {
             excludes += "/META-INF/{AL2.0,LGPL2.1}"
         }
+        // The natural voice is only offered on 64-bit ARM phones, see canSpeakNaturally().
+        jniLibs {
+            excludes += listOf("lib/armeabi-v7a/libsherpa-onnx-jni.so", "lib/x86/libsherpa-onnx-jni.so", "lib/x86/libonnxruntime.so", "lib/x86_64/libsherpa-onnx-jni.so")
+        }
     }
     signingConfigs {
         if (!signing.isEmpty) create("upload") {

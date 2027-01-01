@@ -19,6 +19,8 @@ import almanac.shared.generated.resources.summaries_off
 import almanac.shared.generated.resources.summaries_on
 import almanac.shared.generated.resources.summaries_title
 import almanac.shared.generated.resources.version
+import almanac.shared.generated.resources.voice_coming
+import almanac.shared.generated.resources.voice_title
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
@@ -59,12 +61,17 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.adil.almanac.data.Settings
 import com.adil.almanac.data.inPickerOrder
+import com.adil.almanac.audio.VoiceState
+import com.adil.almanac.audio.VoiceStep
 import com.adil.almanac.model.ModelState
 import org.jetbrains.compose.resources.stringResource
 
 private const val PRIVACY_POLICY = "https://sites.google.com/view/almanacprivecypolicy/home"
 
-/** @param models null where summaries can't be written. */
+/**
+ * @param models null where summaries can't be written.
+ * @param voice null where there is no natural voice.
+ */
 @Composable
 fun SettingsScreen(
     settings: Settings,
@@ -75,6 +82,8 @@ fun SettingsScreen(
     onInterests: () -> Unit,
     models: ModelState?,
     onModels: () -> Unit,
+    voice: VoiceState?,
+    onVoice: () -> Unit,
     onHow: () -> Unit,
     onBack: () -> Unit,
 ) {
@@ -145,6 +154,15 @@ fun SettingsScreen(
                         else -> Res.string.summaries_off
                     }
                     Way(stringResource(Res.string.summaries_title), stringResource(note), onModels)
+                    Line()
+                }
+                if (voice != null) {
+                    val note = when (voice.step) {
+                        VoiceStep.None -> Res.string.summaries_off
+                        VoiceStep.Ready -> Res.string.summaries_on
+                        else -> Res.string.voice_coming
+                    }
+                    Way(stringResource(Res.string.voice_title), stringResource(note), onVoice)
                     Line()
                 }
                 Way(stringResource(Res.string.how_title), stringResource(Res.string.how_note), onHow)

@@ -3,9 +3,16 @@ package com.adil.almanac.audio
 import androidx.compose.runtime.Immutable
 import com.adil.almanac.data.HEADING
 
-/** The voice makes one piece at a time. Short ones, so the first sound comes quickly. */
+/**
+ * The voice makes one piece at a time. Short ones, so the next is ready before the last has been heard: the
+ * natural voice needs about 6 seconds for 10 seconds of speech.
+ */
+private const val SHORT = 160
+
+/** A sentence may be this long before it is cut in the middle. */
 private const val LONGEST = 300
 
+private val Ending = Regex("[.?!] ")
 private val Link = Regex("(https?://|www\\.)\\S+")
 
 /**
@@ -39,14 +46,16 @@ internal fun sayable(text: String): Boolean {
     return letters > 0 && letters >= signs * 0.6
 }
 
-/** Cuts after a sentence if possible, or else between two words. */
+/** Cuts after a sentence if possible, or else after a comma or between two words. */
 internal fun cut(text: String): List<String> {
     val parts = mutableListOf<String>()
     var rest = text
-    while (rest.length > LONGEST) {
+    while (rest.length > SHORT) {
         val start = rest.take(LONGEST)
-        val sentence = maxOf(start.lastIndexOf(". "), start.lastIndexOf("? "), start.lastIndexOf("! "))
-        val end = if (sentence > 0) sentence + 1 else start.lastIndexOf(' ').takeIf { it > 0 } ?: LONGEST
+        val ends = Ending.findAll(start).map { it.range.first + 1 }.toList()
+        val end = ends.lastOrNull { it <= SHORT } ?: ends.firstOrNull()
+            ?: if (rest.length <= LONGEST) break
+            else listOf(", ", " ").firstNotNullOfOrNull { mark -> start.lastIndexOf(mark).takeIf { it > 0 }?.plus(mark.length - 1) } ?: LONGEST
         parts += rest.take(end).trim()
         rest = rest.drop(end).trim()
     }

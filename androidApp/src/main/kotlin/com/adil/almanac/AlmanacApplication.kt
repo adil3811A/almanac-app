@@ -4,7 +4,9 @@ import android.app.Application
 import android.os.Build
 import com.adil.almanac.alerts.followAlerts
 import com.adil.almanac.audio.AndroidListening
+import com.adil.almanac.audio.AndroidNaturalVoice
 import com.adil.almanac.audio.canListen
+import com.adil.almanac.audio.canSpeakNaturally
 import com.adil.almanac.data.EditionRepository
 import com.adil.almanac.data.RepositorySource
 import com.adil.almanac.data.SETTINGS_FILE
@@ -31,23 +33,28 @@ class AlmanacApplication : Application(), RepositorySource {
         if (BuildConfig.BUILD_TYPE != "release" && canSummarise()) storage.summaries else null
     }
 
+    /** The natural voice for listening. Not in the store version either, until Adil says so. */
+    val voice by lazy {
+        if (BuildConfig.BUILD_TYPE != "release" && canSpeakNaturally() && listening != null) AndroidNaturalVoice(this) else null
+    }
+
     val settings by lazy { openSettings(filesDir.resolve(SETTINGS_FILE).path) }
 
     override val storiesADay get() = settings.count
 
     override fun onCreate() {
         super.onCreate()
-        // The model runs in a process of its own and needs nothing of this.
-        if (inModelProcess()) return
+        // The model and the voice run in processes of their own and need nothing of this.
+        if (inOwnProcess()) return
         stats = StatsSession(this)
         keepWidgetsFresh(this)
         followAlerts(this, settings.alerts, if (BuildConfig.BUILD_TYPE == "release") "breaking" else "breaking-test")
     }
 
-    private fun inModelProcess(): Boolean {
+    private fun inOwnProcess(): Boolean {
         val name = if (Build.VERSION.SDK_INT >= 28) getProcessName() else {
             runCatching { File("/proc/self/cmdline").readText().trim('\u0000', ' ') }.getOrDefault("")
         }
-        return name.endsWith(":model")
+        return name.endsWith(":model") || name.endsWith(":voice")
     }
 }

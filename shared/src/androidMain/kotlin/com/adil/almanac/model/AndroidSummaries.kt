@@ -305,9 +305,6 @@ class AndroidSummaries(
         notes.edit().putString(NAME + id, name).putString(IN_USE, id).remove(COMING).remove(DOWNLOAD).apply()
     }
 
-    private fun inFront() = ActivityManager.RunningAppProcessInfo().also(ActivityManager::getMyMemoryState).importance <=
-        ActivityManager.RunningAppProcessInfo.IMPORTANCE_FOREGROUND
-
     private suspend fun cache(id: String) = withContext(Dispatchers.IO) { cacheOf(id).apply { mkdirs() } }
 
     /** A model also needs room for what it prepares on its first run. */
@@ -433,7 +430,11 @@ class AndroidSummaries(
     }
 }
 
-private suspend fun sha256(file: File): String {
+/** Whether the app is on the screen. */
+internal fun inFront() = ActivityManager.RunningAppProcessInfo().also(ActivityManager::getMyMemoryState).importance <=
+    ActivityManager.RunningAppProcessInfo.IMPORTANCE_FOREGROUND
+
+internal suspend fun sha256(file: File): String {
     val digest = MessageDigest.getInstance("SHA-256")
     file.inputStream().use { input ->
         val buffer = ByteArray(1 shl 20)

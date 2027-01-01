@@ -264,7 +264,7 @@ fun ModelScreen(summaries: Summaries, state: ModelState, onBack: () -> Unit) {
 
 /** Swaps its content with a crossfade. */
 @Composable
-private fun <T> Fading(target: T, modifier: Modifier, place: Alignment, content: @Composable (T) -> Unit) =
+internal fun <T> Fading(target: T, modifier: Modifier, place: Alignment, content: @Composable (T) -> Unit) =
     AnimatedContent(
         target,
         modifier,
@@ -329,7 +329,7 @@ private fun ModelCard(model: Model, on: Boolean, noneHere: Boolean, onPick: () -
 }
 
 @Composable
-private fun Status(big: String, small: String) = Column(Modifier.fillMaxWidth()) {
+internal fun Status(big: String, small: String) = Column(Modifier.fillMaxWidth()) {
     BasicText(
         big,
         Modifier.fillMaxWidth(),
@@ -347,7 +347,7 @@ private fun Status(big: String, small: String) = Column(Modifier.fillMaxWidth())
 }
 
 @Composable
-private fun CardButton(label: String, onClick: () -> Unit) = Box(
+internal fun CardButton(label: String, onClick: () -> Unit) = Box(
     Modifier
         .fillMaxWidth()
         .heightIn(min = 56.dp)
@@ -359,7 +359,7 @@ private fun CardButton(label: String, onClick: () -> Unit) = Box(
 ) { BasicText(label, style = type.choice.copy(textAlign = TextAlign.Center)) }
 
 @Composable
-private fun TextButton(label: String, gold: Boolean, onClick: () -> Unit) = Box(
+internal fun TextButton(label: String, gold: Boolean, onClick: () -> Unit) = Box(
     Modifier
         .fillMaxWidth()
         .heightIn(min = 48.dp)
@@ -376,7 +376,7 @@ private fun TextButton(label: String, gold: Boolean, onClick: () -> Unit) = Box(
 
 /** Whether the reader has tapped Remove once. Gigabytes only go with a second tap, within 4 seconds. */
 @Composable
-private fun rememberSure(): MutableState<Boolean> {
+internal fun rememberSure(): MutableState<Boolean> {
     val sure = remember { mutableStateOf(false) }
     LaunchedEffect(sure.value) {
         if (!sure.value) return@LaunchedEffect

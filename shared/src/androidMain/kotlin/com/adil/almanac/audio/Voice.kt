@@ -38,13 +38,16 @@ import java.util.concurrent.locks.ReentrantLock
 fun canListen(context: Context) =
     context.packageManager.queryIntentServices(Intent(TextToSpeech.Engine.INTENT_ACTION_TTS_SERVICE), 0).isNotEmpty()
 
-/** The phone's own voice, writing sound files. Works offline. [say] waits, so never call it on the main thread. */
+/** Writes sound files, with the natural voice if the reader has added it, or else with the phone's own. Works offline. [say] waits, so never call it on the main thread. */
 internal class Voice(private val context: Context) {
     private val folder = context.cacheDir.resolve("voice")
     private val one = ReentrantLock()
     private val waiting = ConcurrentHashMap<String, CompletableFuture<Boolean>>()
     private var engine: CompletableFuture<TextToSpeech>? = null
     private var number = 0
+    private val natural = NaturalSpeaker(context)
+    private val naturalFolder by lazy { voiceFolder(context) }
+    private var failures = 0
 
     @Volatile private var closed = false
 
@@ -57,6 +60,7 @@ internal class Voice(private val context: Context) {
         }
         try {
             folder.mkdirs()
+            naturally(text)?.let { return it }
             var file = folder
             val part = folder.resolve("part")
             val id = "${number++}"
@@ -89,6 +93,31 @@ internal class Voice(private val context: Context) {
         } finally {
             one.unlock()
         }
+    }
+
+    /** Null if the phone's own voice has to do it. */
+    private fun naturally(text: String): File? {
+        if (failures == 2 || !readyMark(naturalFolder).exists()) return null
+        val file = folder.resolve("${text.length}-${"$NATURAL $text".hashCode().toUInt().toString(16)}.wav")
+        if (file.exists()) {
+            file.setLastModified(System.currentTimeMillis())
+            return file
+        }
+        val part = folder.resolve("natural")
+        try {
+            natural.say(text, naturalFolder, part)
+            if (!part.renameTo(file)) throw IOException("No room")
+        } catch (e: InterruptedIOException) {
+            throw e
+        } catch (e: IOException) {
+            // Better another voice than silence.
+            Log.w("AlmanacVoice", "The phone's own voice takes over", e)
+            failures++
+            return null
+        }
+        failures = 0
+        makeRoom(file)
+        return file
     }
 
     private fun engine(): CompletableFuture<TextToSpeech> {
@@ -159,11 +188,15 @@ internal class Voice(private val context: Context) {
 
     fun close() {
         closed = true
+        natural.close()
         engine?.getNowOrNull()?.shutdown()
     }
 
     private companion object {
         const val ROOM = 120_000_000L
+
+        /** Another voice or setting needs another name here, or old sounds are heard again. */
+        const val NATURAL = "supertonic-3-0"
 
         /** On a phone without it, Android takes the phone's own. */
         const val GOOGLE = "com.google.android.tts"

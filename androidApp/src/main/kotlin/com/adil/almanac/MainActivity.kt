@@ -41,7 +41,7 @@ class MainActivity : ComponentActivity() {
             App(
                 app.repository, app.settings, addWidget, BuildConfig.VERSION_NAME, onVersion = app.stats::toggle,
                 asked = asked, onAsked = { asked = null }, listening = app.listening,
-                summaries = app.summaries,
+                summaries = app.summaries, voice = app.voice,
             )
         }
     }
