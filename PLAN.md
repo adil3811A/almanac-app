@@ -235,7 +235,7 @@ Known weak points: it took "Hugging Face Papers" for the maker of a model, so le
 - [ ] No model for "Small" has passed. Test another one (LFM2.5 1.2B about 737 MB, or Qwen3 1.7B about 977 MB), or offer only one model.
 - [ ] Report has no address to send to. Put it in `REPORTS` in `AndroidSummaries.kt`; the button then appears.
 - [ ] Privacy policy: the phone will contact publishers' sites and Hugging Face.
-- [ ] "How Almanac works" must mention summaries once they really work.
+- [x] "How Almanac works" mentions summaries and the natural voice, in versions that have them.
 - [ ] Ask Adil: 30 stories by default instead of 20?
 - [ ] The backend must keep sending `summary` beside `text` until every tester has the new app.
 - [ ] Check that the iPhone version still compiles (last done 27 December).

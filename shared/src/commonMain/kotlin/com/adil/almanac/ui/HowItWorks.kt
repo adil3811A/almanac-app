@@ -9,14 +9,18 @@ import almanac.shared.generated.resources.how_collect
 import almanac.shared.generated.resources.how_collect_text
 import almanac.shared.generated.resources.how_head
 import almanac.shared.generated.resources.how_mistakes
+import almanac.shared.generated.resources.how_mistakes_summaries
 import almanac.shared.generated.resources.how_phone
 import almanac.shared.generated.resources.how_phone_text
 import almanac.shared.generated.resources.how_words
+import almanac.shared.generated.resources.how_words_summaries
 import almanac.shared.generated.resources.how_words_text
 import almanac.shared.generated.resources.maker_link
 import almanac.shared.generated.resources.maker_text
+import almanac.shared.generated.resources.tech_summaries
 import almanac.shared.generated.resources.tech_text
 import almanac.shared.generated.resources.tech_title
+import almanac.shared.generated.resources.tech_voice
 import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.ScrollState
@@ -93,9 +97,15 @@ private val Levels = listOf(
     Level(Res.string.how_phone, Res.string.how_phone_text, AlmanacColors.Gold, 4, 56f, 68f),
 )
 
-/** Where the news comes from, what AI does and what stays on the phone. Say only what the backend really does. */
+/**
+ * Where the news comes from, what AI does and what stays on the phone. Say only what the backend and this
+ * version of the app really do.
+ *
+ * @param summaries whether this version can write summaries.
+ * @param voice whether this version offers the natural voice.
+ */
 @Composable
-fun HowItWorks(onBack: () -> Unit) {
+fun HowItWorks(summaries: Boolean, voice: Boolean, onBack: () -> Unit) {
     val scroll = rememberScrollState()
     val middle = type.summary.copy(textAlign = TextAlign.Center)
     Column(
@@ -110,9 +120,12 @@ fun HowItWorks(onBack: () -> Unit) {
             Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 20.dp).semantics { heading() },
             style = type.date.copy(textAlign = TextAlign.Center),
         )
-        Levels.forEachIndexed { i, level -> LevelPart(i, level, Levels.getOrNull(i - 1), scroll, middle) }
+        Levels.forEachIndexed { i, level ->
+            val text = if (summaries && level.text == Res.string.how_words_text) Res.string.how_words_summaries else level.text
+            LevelPart(i, level, text, Levels.getOrNull(i - 1), scroll, middle)
+        }
         BasicText(
-            stringResource(Res.string.how_mistakes),
+            stringResource(if (summaries) Res.string.how_mistakes_summaries else Res.string.how_mistakes),
             Modifier
                 .padding(top = 6.dp)
                 .fillMaxWidth()
@@ -128,7 +141,11 @@ fun HowItWorks(onBack: () -> Unit) {
             style = type.headline.copy(textAlign = TextAlign.Center),
         )
         BasicText(
-            stringResource(Res.string.tech_text),
+            listOfNotNull(
+                stringResource(Res.string.tech_text),
+                if (summaries) stringResource(Res.string.tech_summaries) else null,
+                if (voice) stringResource(Res.string.tech_voice) else null,
+            ).joinToString(" "),
             Modifier.fillMaxWidth().padding(top = 8.dp),
             style = type.note.copy(textAlign = TextAlign.Center),
             color = { AlmanacColors.Small },
@@ -149,7 +166,9 @@ fun HowItWorks(onBack: () -> Unit) {
  * away. It waits until it is on the screen, and then only draws: nothing is measured on the way.
  */
 @Composable
-private fun LevelPart(place: Int, level: Level, before: Level?, scroll: ScrollState, middle: TextStyle) {
+private fun LevelPart(
+    place: Int, level: Level, text: StringResource, before: Level?, scroll: ScrollState, middle: TextStyle,
+) {
     var seen by rememberSaveable { mutableStateOf(false) }
     val arrival = remember { Animatable(if (seen) 1f else 0f) }
     var top by remember { mutableFloatStateOf(Float.MAX_VALUE) }
@@ -208,7 +227,7 @@ private fun LevelPart(place: Int, level: Level, before: Level?, scroll: ScrollSt
                 style = type.headline.copy(fontSize = 25.sp, lineHeight = 30.sp, textAlign = TextAlign.Center),
             )
             BasicText(
-                stringResource(level.text),
+                stringResource(text),
                 Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, top = 4.dp),
                 style = middle,
                 color = { AlmanacColors.Summary },

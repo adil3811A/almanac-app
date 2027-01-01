@@ -283,7 +283,9 @@ private fun Reader(
             )
         }
     }
-    SlideOver(howOpen, onBack = { howOpen = false }) { HowItWorks { howOpen = false } }
+    SlideOver(howOpen, onBack = { howOpen = false }) {
+        HowItWorks(summaries = summaries != null, voice = voice != null) { howOpen = false }
+    }
     if (summaries != null && models != null) {
         SlideOver(modelsOpen, onBack = { modelsOpen = false }) { ModelScreen(summaries, models) { modelsOpen = false } }
     }
